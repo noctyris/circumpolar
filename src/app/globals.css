@@ -51,38 +51,93 @@ body {
 }
 
 .starfield-star {
+  --star-color: #ffffff;
+  --star-glow: rgba(224, 231, 255, 0.8);
   position: absolute;
   border-radius: 9999px;
-  opacity: var(--star-base, 0.25);
+  opacity: var(--star-base, 0.35);
   animation: star-twinkle var(--star-duration, 4s) ease-in-out var(--star-delay, 0s) infinite;
   will-change: opacity, transform;
 }
 
+.starfield-star::before,
+.starfield-star::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--star-color) 38%,
+    #ffffff 50%,
+    var(--star-color) 62%,
+    transparent 100%
+  );
+  box-shadow: 0 0 4px var(--star-glow);
+  opacity: 0.95;
+}
+
+.starfield-star::before {
+  width: var(--star-spike, 22px);
+  height: 1px;
+  transform: translate(-50%, -50%);
+}
+
+.starfield-star::after {
+  width: 1px;
+  height: var(--star-spike, 22px);
+  transform: translate(-50%, -50%);
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--star-color) 38%,
+    #ffffff 50%,
+    var(--star-color) 62%,
+    transparent 100%
+  );
+}
+
 .starfield-star-white {
-  background: radial-gradient(circle, #ffffff 0%, rgba(224, 231, 255, 0.7) 45%, transparent 75%);
-  box-shadow: 0 0 4px rgba(224, 231, 255, 0.35);
+  --star-color: #ffffff;
+  --star-glow: rgba(224, 231, 255, 0.85);
+  background: radial-gradient(circle, #ffffff 0%, #e0e7ff 55%, rgba(224, 231, 255, 0.15) 100%);
+  box-shadow: 0 0 7px 1px rgba(224, 231, 255, 0.75), 0 0 16px rgba(129, 140, 248, 0.35);
 }
 
 .starfield-star-indigo {
-  background: radial-gradient(circle, #c7d2fe 0%, rgba(129, 140, 248, 0.65) 45%, transparent 75%);
-  box-shadow: 0 0 5px rgba(129, 140, 248, 0.4);
+  --star-color: #c7d2fe;
+  --star-glow: rgba(129, 140, 248, 0.8);
+  background: radial-gradient(circle, #e0e7ff 0%, #a5b4fc 55%, rgba(129, 140, 248, 0.2) 100%);
+  box-shadow: 0 0 8px 1px rgba(129, 140, 248, 0.7), 0 0 18px rgba(99, 102, 241, 0.35);
 }
 
 .starfield-star-cyan {
-  background: radial-gradient(circle, #cffafe 0%, rgba(103, 232, 249, 0.6) 45%, transparent 75%);
-  box-shadow: 0 0 5px rgba(103, 232, 249, 0.35);
+  --star-color: #cffafe;
+  --star-glow: rgba(103, 232, 249, 0.75);
+  background: radial-gradient(circle, #ecfeff 0%, #67e8f9 55%, rgba(103, 232, 249, 0.2) 100%);
+  box-shadow: 0 0 8px 1px rgba(103, 232, 249, 0.65), 0 0 18px rgba(34, 211, 238, 0.3);
+}
+
+.starfield-star-gold {
+  --star-color: #ffe9b0;
+  --star-glow: rgba(251, 191, 36, 0.75);
+  background: radial-gradient(circle, #fff7d6 0%, #fde68a 55%, rgba(251, 191, 36, 0.2) 100%);
+  box-shadow: 0 0 8px 1px rgba(251, 191, 36, 0.65), 0 0 18px rgba(251, 146, 60, 0.3);
 }
 
 @keyframes star-twinkle {
   0%,
   100% {
-    opacity: var(--star-base, 0.25);
+    opacity: var(--star-base, 0.3);
     transform: scale(0.82);
   }
 
   50% {
-    opacity: var(--star-max, 0.7);
-    transform: scale(1.18);
+    opacity: var(--star-max, 0.9);
+    transform: scale(1.12);
   }
 }
 
