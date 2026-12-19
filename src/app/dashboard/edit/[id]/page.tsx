@@ -4,7 +4,7 @@ import { getImageAction } from "@/app/lib/actions";
 import { filter_t, Picture } from "@/types";
 import RequiredField from "@/components/dashboard/RequiredField";
 import { FormEvent, useEffect, useState } from "react";
-import { Info, MapPin, Save, Telescope, Timer, Trash2 } from "lucide-react";
+import { Download, Info, MapPin, Save, Telescope, Timer, Trash2 } from "lucide-react";
 import UploadButton from "@/components/dashboard/UploadButton";
 import { CloudinaryUploadWidgetResults } from "next-cloudinary";
 import { useRouter } from "next/navigation";
@@ -229,15 +229,24 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
 
     return (
         <div className="mx-auto max-w-4xl">
-            <header className="mb-6 space-y-2">
-                <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-cyan-400">
-                    Administration
-                </p>
-                <h1 className="text-2xl font-bold">Modifier la capture</h1>
-                <p className="text-sm text-slate-400">
-                    {image.title || image.target} · référence #{image.id}
-                </p>
-            </header>
+            <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+                <header className="space-y-2">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-cyan-400">
+                        Administration
+                    </p>
+                    <h1 className="text-2xl font-bold">Modifier la capture</h1>
+                    <p className="text-sm text-slate-400">
+                        {(image.title || image.target).trim()} · référence #{image.id}
+                    </p>
+                </header>
+                <a
+                    href={`/api/pictures/${image.id}/download`}
+                    className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/[0.06] px-4 py-2.5 text-sm font-medium text-white/85 transition hover:border-indigo-300/40 hover:bg-white/10 hover:text-white"
+                >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    Télécharger l’original
+                </a>
+            </div>
 
             {error && (
                 <div role="alert" className="mb-6 rounded border border-red-500 bg-red-500/10 p-3 text-red-400">

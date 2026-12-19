@@ -1,7 +1,7 @@
 import { Picture } from "@/types";
 import ProtectedImage from "../ProtectedImage";
 import Link from "next/link";
-import { AlertCircle, SquarePen } from "lucide-react";
+import { AlertCircle, Download, SquarePen } from "lucide-react";
 import { missingPictureFields } from "@/lib/picture-quality";
 
 const dateFormat = new Intl.DateTimeFormat("fr-FR");
@@ -13,13 +13,18 @@ function formatCaptureDate(value: string): string {
 
 export default function PictureCard({ image }: { image: Picture }) {
   const missing = missingPictureFields(image);
+  const label = (image.title || image.target).trim();
 
   return (
-    <Link href={`/dashboard/edit/${image.id}`} scroll={false}>
-      <div className="group relative w-full cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-white/5 transition group-focus-visible:border-indigo-300/50">
+    <div className="group relative w-full overflow-hidden rounded-xl border border-white/10 bg-white/5 transition focus-within:border-indigo-300/50 hover:border-indigo-300/25">
+      <Link
+        href={`/dashboard/edit/${image.id}`}
+        scroll={false}
+        className="block cursor-pointer outline-none"
+      >
         <ProtectedImage
           src={image.publicid}
-          alt={`${image.title || image.target} — ${image.target_category}`}
+          alt={`${label} — ${image.target_category}`}
           width="800"
           classname="w-full h-auto block duration-500 group-hover:scale-105 group-hover:opacity-50"
         />
@@ -34,16 +39,16 @@ export default function PictureCard({ image }: { image: Picture }) {
           </span>
         )}
 
-        <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-4 opacity-100 transition-all duration-500 ease-out lg:translate-y-4 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100 lg:group-focus-visible:translate-y-0 lg:group-focus-visible:opacity-100">
+        <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-4 opacity-100 transition-all duration-500 ease-out lg:translate-y-4 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100 lg:group-focus-within:translate-y-0 lg:group-focus-within:opacity-100">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <span className="block truncate font-subtitle text-xs font-light tracking-[0.2em] text-white">
-                {image.title || image.target}
+                {label}
               </span>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 {image.title && (
                   <span className="font-subtitle text-xs font-light text-white/65 transition duration-500 group-hover:text-white">
-                    {image.target}
+                    {image.target.trim()}
                   </span>
                 )}
                 <span className="font-subtitle text-xs font-light text-white/65 transition duration-500 group-hover:text-white">
@@ -51,7 +56,7 @@ export default function PictureCard({ image }: { image: Picture }) {
                 </span>
               </div>
             </div>
-            <div className="shrink-0 rounded-full bg-black/80 p-2 text-white/80 lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100 lg:group-focus-visible:opacity-100">
+            <div className="shrink-0 rounded-full bg-black/80 p-2 text-white/80 lg:opacity-0 lg:transition-opacity lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
               <SquarePen className="h-4 w-4" aria-hidden="true" />
             </div>
           </div>
@@ -60,7 +65,16 @@ export default function PictureCard({ image }: { image: Picture }) {
         </div>
 
         <div className="absolute inset-0 z-30" onContextMenu={(event) => event.preventDefault()} />
-      </div>
-    </Link>
+      </Link>
+
+      <a
+        href={`/api/pictures/${image.id}/download`}
+        title="Télécharger l'image originale"
+        aria-label={`Télécharger l'image originale : ${label}`}
+        className="absolute right-3 top-3 z-40 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/70 text-white/80 backdrop-blur transition hover:border-indigo-300/40 hover:bg-indigo-500/30 hover:text-white"
+      >
+        <Download className="h-4 w-4" aria-hidden="true" />
+      </a>
+    </div>
   );
 }
