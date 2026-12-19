@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
-import { usePathname } from "next/navigation";
 
 type StarHue = "white" | "indigo" | "cyan" | "gold";
 
@@ -15,17 +14,6 @@ type Star = {
   duration: number;
   delay: number;
   hue: StarHue;
-};
-
-type MilkyStar = {
-  left: number;
-  top: number;
-  size: number;
-  base: number;
-  max: number;
-  duration: number;
-  delay: number;
-  hue: "white" | "indigo" | "cyan";
 };
 
 type ShootingStar = {
@@ -69,28 +57,7 @@ function createStars(count: number): Star[] {
   });
 }
 
-function createMilkyStars(count: number): MilkyStar[] {
-  const random = createRandom(9127);
-  const hues: MilkyStar["hue"][] = ["white", "white", "white", "indigo", "cyan"];
-
-  return Array.from({ length: count }, () => {
-    const spread = (random() + random() + random() - 1.5) / 1.5;
-    const base = 0.26 + random() * 0.46;
-    return {
-      left: 3 + random() * 94,
-      top: 50 + spread * 24,
-      size: 0.7 + random() * random() * 1.6,
-      base,
-      max: Math.min(0.95, base + 0.28),
-      duration: 3.2 + random() * 5.4,
-      delay: -random() * 8,
-      hue: hues[Math.floor(random() * hues.length)],
-    };
-  });
-}
-
 const stars = createStars(72);
-const milkyStars = createMilkyStars(68);
 
 // Décalages négatifs : la première étoile filante passe après quelques secondes.
 const shootingStars: ShootingStar[] = [
@@ -141,119 +108,107 @@ const shootingStars: ShootingStar[] = [
 ];
 
 export default function Starfield() {
-  const sceneRef = useRef<HTMLDivElement>(null);
-  const pathname = usePathname();
+  const layerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const scene = sceneRef.current;
-    if (!scene) return;
+    const layer = layerRef.current;
+    if (!layer) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
+    let maxScroll = 0;
 
-    const update = () => {
+    const measure = () => {
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    };
+
+    const render = () => {
       frame = 0;
       if (reducedMotion.matches) {
-        scene.style.setProperty("--scroll-progress", "0");
+        layer.style.transform = "";
         return;
       }
 
-      const maxScroll =
-        document.documentElement.scrollHeight - window.innerHeight;
       const progress =
-        maxScroll > 0
-          ? Math.min(1, Math.max(0, window.scrollY / maxScroll))
-          : 0;
-      scene.style.setProperty("--scroll-progress", progress.toFixed(4));
+        maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      layer.style.transform = `translate3d(0, ${(-progress * 72).toFixed(2)}px, 0)`;
     };
 
     const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
+      if (!frame) frame = window.requestAnimationFrame(render);
     };
 
+    const refresh = () => {
+      measure();
+      schedule();
+    };
+
+    measure();
     schedule();
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    reducedMotion.addEventListener("change", schedule);
+    window.addEventListener("resize", refresh);
+    reducedMotion.addEventListener("change", refresh);
+
+    const observer = new ResizeObserver(refresh);
+    observer.observe(document.documentElement);
+    if (document.body) observer.observe(document.body);
 
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      reducedMotion.removeEventListener("change", schedule);
+      window.removeEventListener("resize", refresh);
+      reducedMotion.removeEventListener("change", refresh);
+      observer.disconnect();
     };
-  }, [pathname]);
+  }, []);
 
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
-      <div ref={sceneRef} className="starfield-scene absolute -inset-[11rem]">
-        <div className="starfield-nebula absolute inset-0" />
+      <div className="starfield-nebula absolute inset-0" />
 
-        <div className="starfield-milky-way">
-          {milkyStars.map((star, index) => (
-            <span
-              key={index}
-              className={`starfield-milky-star starfield-milky-star-${star.hue}`}
-              style={
-                {
-                  left: `${star.left}%`,
-                  top: `${star.top}%`,
-                  width: `${star.size}px`,
-                  height: `${star.size}px`,
-                  "--star-base": star.base,
-                  "--star-max": star.max,
-                  "--star-duration": `${star.duration}s`,
-                  "--star-delay": `${star.delay}s`,
-                } as CSSProperties
-              }
-            />
-          ))}
-        </div>
+      <div ref={layerRef} className="starfield-star-layer absolute -inset-[12rem]">
+        {stars.map((star, index) => (
+          <span
+            key={index}
+            className={`starfield-star starfield-star-${star.hue}`}
+            style={
+              {
+                left: `${star.left}%`,
+                top: `${star.top}%`,
+                width: `${star.size}px`,
+                height: `${star.size}px`,
+                "--star-spike": `${star.spike}px`,
+                "--star-base": star.base,
+                "--star-max": star.max,
+                "--star-duration": `${star.duration}s`,
+                "--star-delay": `${star.delay}s`,
+              } as CSSProperties
+            }
+          />
+        ))}
 
-        <div className="starfield-star-layer absolute inset-0">
-          {stars.map((star, index) => (
-            <span
-              key={index}
-              className={`starfield-star starfield-star-${star.hue}`}
-              style={
-                {
-                  left: `${star.left}%`,
-                  top: `${star.top}%`,
-                  width: `${star.size}px`,
-                  height: `${star.size}px`,
-                  "--star-spike": `${star.spike}px`,
-                  "--star-base": star.base,
-                  "--star-max": star.max,
-                  "--star-duration": `${star.duration}s`,
-                  "--star-delay": `${star.delay}s`,
-                } as CSSProperties
-              }
-            />
-          ))}
-
-          {shootingStars.map((star, index) => (
-            <span
-              key={index}
-              className="starfield-shooting-star"
-              style={
-                {
-                  left: `${star.left}%`,
-                  top: `${star.top}%`,
-                  width: `${star.length}px`,
-                  "--shoot-angle": `${star.angle}deg`,
-                  "--shoot-x": `${star.travelX}px`,
-                  "--shoot-y": `${star.travelY}px`,
-                  "--shoot-duration": `${star.duration}s`,
-                  "--shoot-delay": `${star.delay}s`,
-                  "--shoot-opacity": star.opacity,
-                } as CSSProperties
-              }
-            />
-          ))}
-        </div>
+        {shootingStars.map((star, index) => (
+          <span
+            key={index}
+            className="starfield-shooting-star"
+            style={
+              {
+                left: `${star.left}%`,
+                top: `${star.top}%`,
+                width: `${star.length}px`,
+                "--shoot-angle": `${star.angle}deg`,
+                "--shoot-x": `${star.travelX}px`,
+                "--shoot-y": `${star.travelY}px`,
+                "--shoot-duration": `${star.duration}s`,
+                "--shoot-delay": `${star.delay}s`,
+                "--shoot-opacity": star.opacity,
+              } as CSSProperties
+            }
+          />
+        ))}
       </div>
     </div>
   );

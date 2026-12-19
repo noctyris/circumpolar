@@ -44,84 +44,13 @@ body {
   color: #ffffff;
 }
 
-.starfield-scene {
-  --scroll-progress: 0;
-  transform: translate3d(0, calc(var(--scroll-progress) * -90px), 0);
-  will-change: transform;
-}
-
 .starfield-nebula {
-  transform: translate3d(0, calc(var(--scroll-progress) * 34px), 0);
   background:
     radial-gradient(38rem 26rem at 78% 12%, rgba(99, 102, 241, 0.08), transparent 70%),
     radial-gradient(32rem 22rem at 12% 68%, rgba(34, 211, 238, 0.045), transparent 72%);
-  will-change: transform;
-}
-
-.starfield-milky-way {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 165vmax;
-  height: 48vmax;
-  margin-left: -82.5vmax;
-  margin-top: -24vmax;
-  transform: translate3d(0, calc(var(--scroll-progress) * 110px), 0) rotate(-26deg);
-  opacity: 0.95;
-  will-change: transform;
-}
-
-.starfield-milky-way::before,
-.starfield-milky-way::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-}
-
-.starfield-milky-way::before {
-  inset: -8% -4%;
-  z-index: 0;
-  background:
-    radial-gradient(ellipse 62% 42% at 50% 50%, rgba(224, 231, 255, 0.2) 0%, rgba(196, 181, 253, 0.13) 30%, rgba(129, 140, 248, 0.06) 55%, transparent 76%),
-    radial-gradient(ellipse 36% 28% at 42% 49%, rgba(221, 214, 254, 0.17), transparent 72%),
-    radial-gradient(ellipse 30% 24% at 60% 53%, rgba(103, 232, 249, 0.1), transparent 72%),
-    radial-gradient(ellipse 76% 9% at 50% 50%, rgba(238, 242, 255, 0.13), transparent 75%);
-  filter: blur(10px);
-}
-
-.starfield-milky-way::after {
-  inset: 6% 5%;
-  z-index: 1;
-  background:
-    radial-gradient(ellipse 46% 6% at 50% 51%, rgba(2, 3, 10, 0.72) 0%, rgba(2, 3, 10, 0.4) 44%, transparent 72%),
-    radial-gradient(ellipse 20% 9% at 34% 48%, rgba(2, 3, 10, 0.46), transparent 72%),
-    radial-gradient(ellipse 22% 8% at 67% 53%, rgba(2, 3, 10, 0.5), transparent 70%);
-  filter: blur(7px);
-}
-
-.starfield-milky-star {
-  position: absolute;
-  z-index: 2;
-  border-radius: 9999px;
-  background: radial-gradient(circle, #ffffff 0%, rgba(224, 231, 255, 0.6) 55%, transparent 100%);
-  box-shadow: 0 0 4px rgba(224, 231, 255, 0.45);
-  opacity: var(--star-base, 0.3);
-  animation: star-twinkle var(--star-duration, 4s) ease-in-out var(--star-delay, 0s) infinite;
-  will-change: opacity, transform;
-}
-
-.starfield-milky-star-indigo {
-  background: radial-gradient(circle, #e0e7ff 0%, rgba(165, 180, 252, 0.55) 55%, transparent 100%);
-  box-shadow: 0 0 4px rgba(129, 140, 248, 0.45);
-}
-
-.starfield-milky-star-cyan {
-  background: radial-gradient(circle, #ecfeff 0%, rgba(103, 232, 249, 0.5) 55%, transparent 100%);
-  box-shadow: 0 0 4px rgba(103, 232, 249, 0.4);
 }
 
 .starfield-star-layer {
-  transform: translate3d(calc(var(--scroll-progress) * -12px), calc(var(--scroll-progress) * -28px), 0);
   will-change: transform;
 }
 
@@ -293,14 +222,8 @@ body {
     scroll-behavior: auto;
   }
 
-  .starfield-scene,
-  .starfield-nebula,
   .starfield-star-layer {
     transform: none !important;
-  }
-
-  .starfield-milky-way {
-    transform: rotate(-26deg) !important;
   }
 
   .starfield-shooting-star {
