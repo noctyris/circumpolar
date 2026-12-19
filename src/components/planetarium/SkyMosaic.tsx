@@ -12,6 +12,7 @@ import {
 } from "@/lib/i18n";
 import { normalizeRa, type PlanetariumPicture } from "@/lib/planetarium";
 import { formatDecDegrees, formatRaHours } from "@/lib/sky-projection";
+import { CATALOG_STARS, CONSTELLATION_LINES } from "@/lib/sky-catalog";
 import {
   estimateFieldOfView,
   fitMosaicView,
@@ -19,7 +20,11 @@ import {
   orientFieldOfViewForAspect,
   projectionLocalScale,
   projectSkyPoint,
+  projectSkyVector,
+  skyBasis,
   skyTangentOffset,
+  skyVector,
+  type Vec3,
 } from "@/lib/sky-mosaic";
 
 const DEG = Math.PI / 180;
@@ -28,16 +33,31 @@ const DEC_LIMIT = 85;
 const MIN_TILE_PX = 22;
 const MAX_PIXELS_PER_DEGREE = 3200;
 const NORTH_PROBE_RAD = 0.001;
-const STAR_COUNT = 520;
+const FAINT_STAR_COUNT = 1200;
+const STAR_TAU = Math.PI * 2;
 
 type MosaicView = { ra: number; dec: number; scale: number };
 
-type SkyStar = {
-  ra: number;
-  dec: number;
-  size: number;
+type BucketStar = {
+  vector: Vec3;
+  radius: number;
+};
+
+type StarBucket = {
+  color: string;
   alpha: number;
-  hue: "white" | "indigo" | "cyan";
+  stars: BucketStar[];
+};
+
+type BrightStar = BucketStar & {
+  color: string;
+  alpha: number;
+};
+
+type SkyCatalog = {
+  buckets: StarBucket[];
+  bright: BrightStar[];
+  constellations: Vec3[][];
 };
 
 type Hit = {
@@ -64,28 +84,101 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
 }
 
-function createStars(count: number): SkyStar[] {
-  let seed = 20261219;
-  const random = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
+function bvToColor(bv: number): string {
+  if (bv < -0.1) return "#cfe0ff";
+  if (bv < 0.25) return "#eef2ff";
+  if (bv < 0.65) return "#fff7e6";
+  if (bv < 1.2) return "#ffe0b0";
+  return "#ffc9a3";
+}
+
+/** Coordonnées galactiques (l, b) vers équatoriales J2000 (RA, Dec), en degrés. */
+function galacticToEquatorial(lDeg: number, bDeg: number): { ra: number; dec: number } {
+  const l = lDeg * DEG;
+  const b = bDeg * DEG;
+  const gx = Math.cos(b) * Math.cos(l);
+  const gy = Math.cos(b) * Math.sin(l);
+  const gz = Math.sin(b);
+
+  const x = -0.0548755604 * gx + 0.4941094279 * gy - 0.867666149 * gz;
+  const y = -0.8734370902 * gx - 0.44482963 * gy - 0.1980763734 * gz;
+  const z = -0.4838350155 * gx + 0.7469822445 * gy + 0.4559837762 * gz;
+
+  return {
+    ra: normalizeRa(Math.atan2(y, x) * RAD_TO_DEG),
+    dec: Math.asin(clamp(z, -1, 1)) * RAD_TO_DEG,
   };
-  const hues: SkyStar["hue"][] = ["white", "white", "indigo", "cyan"];
-
-  return Array.from({ length: count }, () => ({
-    ra: random() * 360,
-    dec: (Math.asin(2 * random() - 1) / DEG),
-    size: 0.5 + random() * random() * 1.7,
-    alpha: 0.22 + random() * 0.6,
-    hue: hues[Math.floor(random() * hues.length)],
-  }));
 }
 
-function starColor(hue: SkyStar["hue"]): string {
-  if (hue === "indigo") return "#c7d2fe";
-  if (hue === "cyan") return "#cffafe";
-  return "#eef2ff";
+function createSkyCatalog(): SkyCatalog {
+  const bucketMap = new Map<string, StarBucket>();
+  const bright: BrightStar[] = [];
+
+  const addStar = (vector: Vec3, radius: number, alpha: number, color: string) => {
+    const quantized = Math.max(0.24, Math.round(alpha / 0.08) * 0.08);
+    const key = `${color}|${quantized.toFixed(2)}`;
+    let bucket = bucketMap.get(key);
+    if (!bucket) {
+      bucket = { color, alpha: quantized, stars: [] };
+      bucketMap.set(key, bucket);
+    }
+    bucket.stars.push({ vector, radius });
+  };
+
+  // Étoiles réelles du catalogue (magnitude ≤ 5,4).
+  for (const [ra, dec, mag, bv] of CATALOG_STARS) {
+    const vector = skyVector(ra, dec);
+    const radius = clamp(0.3 + (5.6 - mag) * 0.19, 0.3, 1.75);
+    const alpha = clamp(0.95 - (mag + 1.5) * 0.075, 0.34, 0.98);
+    const color = bvToColor(bv);
+
+    if (mag <= 2.6) {
+      bright.push({ vector, radius, alpha, color });
+    } else {
+      addStar(vector, radius, alpha, color);
+    }
+  }
+
+  // Poussière d'étoiles supplémentaires, répartie sur la sphère et le long
+  // de la Voie lactée pour donner du relief aux régions non photographiées.
+  const random = (() => {
+    let seed = 20261219;
+    return () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+  })();
+  const faintColors = ["#eef2ff", "#dbeafe", "#c7d2fe", "#cffafe"];
+
+  for (let index = 0; index < FAINT_STAR_COUNT; index += 1) {
+    let ra: number;
+    let dec: number;
+
+    if (index % 2 === 0) {
+      const l = random() * 360;
+      const b = (random() + random() - 1) * 9;
+      ({ ra, dec } = galacticToEquatorial(l, b));
+    } else {
+      ra = random() * 360;
+      dec = Math.asin(2 * random() - 1) * RAD_TO_DEG;
+    }
+
+    const radius = 0.3 + random() * 0.42;
+    const alpha = 0.24 + random() * 0.42;
+    const color = faintColors[Math.floor(random() * faintColors.length)];
+    addStar(skyVector(ra, dec), radius, alpha, color);
+  }
+
+  return {
+    buckets: Array.from(bucketMap.values()),
+    bright,
+    constellations: CONSTELLATION_LINES.map((line) =>
+      line.map(([ra, dec]) => skyVector(ra, dec))
+    ),
+  };
 }
+
+const skyCatalog = createSkyCatalog();
 
 export default function SkyMosaic({
   pictures,
@@ -117,7 +210,6 @@ export default function SkyMosaic({
   const [hovered, setHovered] = useState<HoverState | null>(null);
   const viewRef = useRef(view);
   const hoveredRef = useRef(hovered);
-  const stars = useMemo(() => createStars(STAR_COUNT), []);
 
   // Charge les images une seule fois par photo.
   useEffect(() => {
@@ -178,13 +270,25 @@ export default function SkyMosaic({
     const pxPerDeg = fit.pxPerDegree * sky.scale;
     const cx = width / 2;
     const cy = height / 2;
+    const basis = skyBasis(sky);
+    const pxPerRad = pxPerDeg * RAD_TO_DEG;
 
     const toScreen = (ra: number, dec: number) => {
       const projection = projectSkyPoint(ra, dec, sky);
       return {
         projection,
-        x: cx + projection.x * RAD_TO_DEG * pxPerDeg,
-        y: cy - projection.y * RAD_TO_DEG * pxPerDeg,
+        x: cx + projection.x * pxPerRad,
+        y: cy - projection.y * pxPerRad,
+      };
+    };
+
+    const toScreenVector = (vector: Vec3) => {
+      const projection = projectSkyVector(vector, basis);
+      if (!projection.visible) return null;
+      return {
+        x: cx + projection.x * pxPerRad,
+        y: cy - projection.y * pxPerRad,
+        z: projection.z,
       };
     };
 
@@ -202,28 +306,6 @@ export default function SkyMosaic({
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, width, height);
 
-    // Étoiles de fond projetées sur la voûte.
-    for (const star of stars) {
-      const point = toScreen(star.ra, star.dec);
-      if (!point.projection.visible) continue;
-      if (point.x < -20 || point.x > width + 20 || point.y < -20 || point.y > height + 20) {
-        continue;
-      }
-      const depth = 0.35 + 0.65 * Math.max(0, point.projection.z);
-      ctx.globalAlpha = star.alpha * depth;
-      ctx.fillStyle = starColor(star.hue);
-      if (star.size > 1.3) {
-        const span = star.size * 2.4;
-        ctx.fillRect(point.x - span, point.y - 0.35, span * 2, 0.7);
-        ctx.fillRect(point.x - 0.35, point.y - span, 0.7, span * 2);
-      } else {
-        ctx.beginPath();
-        ctx.arc(point.x, point.y, star.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.globalAlpha = 1;
-
     // Grille équatoriale.
     const strokeCurve = (points: Array<{ ra: number; dec: number }>, color: string) => {
       ctx.beginPath();
@@ -234,8 +316,8 @@ export default function SkyMosaic({
           started = false;
           continue;
         }
-        const sx = cx + projected.x * RAD_TO_DEG * pxPerDeg;
-        const sy = cy - projected.y * RAD_TO_DEG * pxPerDeg;
+        const sx = cx + projected.x * pxPerRad;
+        const sy = cy - projected.y * pxPerRad;
         if (started) ctx.lineTo(sx, sy);
         else {
           ctx.moveTo(sx, sy);
@@ -261,6 +343,122 @@ export default function SkyMosaic({
       );
     }
 
+    // Tracés de constellations, sans noms, sous les étoiles et sous les images.
+    ctx.save();
+    ctx.strokeStyle = "rgba(165, 180, 252, 0.2)";
+    ctx.lineWidth = 1;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    for (const line of skyCatalog.constellations) {
+      let started = false;
+      for (const vector of line) {
+        const point = toScreenVector(vector);
+        if (
+          !point ||
+          point.x < -40 ||
+          point.x > width + 40 ||
+          point.y < -40 ||
+          point.y > height + 40
+        ) {
+          started = false;
+          continue;
+        }
+        if (started) ctx.lineTo(point.x, point.y);
+        else {
+          ctx.moveTo(point.x, point.y);
+          started = true;
+        }
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Étoiles de fond : catalogue réel + poussière d'étoiles.
+    // Projection en ligne pour éviter des milliers d'allocations par image.
+    const east = basis.east;
+    const north = basis.north;
+    const forward = basis.forward;
+
+    for (const bucket of skyCatalog.buckets) {
+      ctx.fillStyle = bucket.color;
+      ctx.globalAlpha = bucket.alpha;
+      ctx.beginPath();
+      for (const star of bucket.stars) {
+        const vector = star.vector;
+        const z =
+          vector[0] * forward[0] +
+          vector[1] * forward[1] +
+          vector[2] * forward[2];
+        const denominator = 1 + z;
+        if (denominator < 0.08) continue;
+
+        const x =
+          cx +
+          ((2 * (vector[0] * east[0] + vector[1] * east[1] + vector[2] * east[2])) /
+            denominator) *
+            pxPerRad;
+        if (x < -6 || x > width + 6) continue;
+        const y =
+          cy -
+          ((2 * (vector[0] * north[0] + vector[1] * north[1] + vector[2] * north[2])) /
+            denominator) *
+            pxPerRad;
+        if (y < -6 || y > height + 6) continue;
+
+        if (star.radius < 0.58) {
+          ctx.rect(x - 0.5, y - 0.5, 1, 1);
+        } else {
+          ctx.moveTo(x + star.radius, y);
+          ctx.arc(x, y, star.radius, 0, STAR_TAU);
+        }
+      }
+      ctx.fill();
+    }
+
+    for (const star of skyCatalog.bright) {
+      const vector = star.vector;
+      const z =
+        vector[0] * forward[0] +
+        vector[1] * forward[1] +
+        vector[2] * forward[2];
+      const denominator = 1 + z;
+      if (denominator < 0.08) continue;
+
+      const x =
+        cx +
+        ((2 * (vector[0] * east[0] + vector[1] * east[1] + vector[2] * east[2])) /
+          denominator) *
+          pxPerRad;
+      if (x < -10 || x > width + 10) continue;
+      const y =
+        cy -
+        ((2 * (vector[0] * north[0] + vector[1] * north[1] + vector[2] * north[2])) /
+          denominator) *
+          pxPerRad;
+      if (y < -10 || y > height + 10) continue;
+
+      const depth = 0.55 + 0.45 * Math.max(0, z);
+      const alpha = star.alpha * depth;
+
+      ctx.fillStyle = star.color;
+      ctx.globalAlpha = alpha * 0.2;
+      ctx.beginPath();
+      ctx.arc(x, y, star.radius * 2.7, 0, STAR_TAU);
+      ctx.fill();
+
+      const spike = star.radius * 3.3;
+      ctx.globalAlpha = alpha * 0.6;
+      ctx.fillRect(x - spike, y - 0.3, spike * 2, 0.6);
+      ctx.fillRect(x - 0.3, y - spike, 0.6, spike * 2);
+
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(x, y, star.radius, 0, STAR_TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
     ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -285,6 +483,8 @@ export default function SkyMosaic({
     }
 
     // Images : les grands champs d'abord, les gros plans par-dessus.
+    // Elles sont dessinées après les étoiles et constellations, qui restent
+    // donc masquées par les photos.
     const items = pictures
       .map((picture) => {
         const loaded = imagesRef.current.get(picture.id);
@@ -308,8 +508,8 @@ export default function SkyMosaic({
       const projected = projectSkyPoint(picture.ra, picture.dec, sky);
       if (!projected.visible) continue;
 
-      const sx = cx + projected.x * RAD_TO_DEG * pxPerDeg;
-      const sy = cy - projected.y * RAD_TO_DEG * pxPerDeg;
+      const sx = cx + projected.x * pxPerRad;
+      const sy = cy - projected.y * pxPerRad;
       const localScale = projectionLocalScale(projected.z);
       const localPxPerDeg = pxPerDeg * localScale;
       let drawWidth = fov.widthDeg * localPxPerDeg;
@@ -423,7 +623,7 @@ export default function SkyMosaic({
     }
 
     hitsRef.current = hits;
-  }, [pictures, stars]);
+  }, [pictures]);
 
   useEffect(() => {
     viewRef.current = view;

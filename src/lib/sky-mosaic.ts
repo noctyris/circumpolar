@@ -6,7 +6,7 @@ const RAD = 180 / Math.PI;
 const MIN_PROJECTION_DENOMINATOR = 0.08;
 const SIMILAR_SCALE_RATIO = 1.6;
 
-type Vec3 = [number, number, number];
+export type Vec3 = [number, number, number];
 
 export type SkyView = { ra: number; dec: number };
 
@@ -15,6 +15,12 @@ export type SkyProjection = {
   y: number;
   z: number;
   visible: boolean;
+};
+
+export type SkyBasis = {
+  forward: Vec3;
+  east: Vec3;
+  north: Vec3;
 };
 
 export type FieldOfView = {
@@ -157,7 +163,7 @@ export function dedupePlanetariumPictures(
   return pictures.filter((picture) => keptIds.has(picture.id));
 }
 
-function skyVector(raDeg: number, decDeg: number): Vec3 {
+export function skyVector(raDeg: number, decDeg: number): Vec3 {
   const ra = normalizeRa(raDeg) * DEG;
   const dec = decDeg * DEG;
   const cosDec = Math.cos(dec);
@@ -168,7 +174,7 @@ function dot(a: Vec3, b: Vec3): number {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-function viewBasis(view: SkyView): { forward: Vec3; east: Vec3; north: Vec3 } {
+export function skyBasis(view: SkyView): SkyBasis {
   const ra = normalizeRa(view.ra) * DEG;
   const dec = Math.max(-89.5, Math.min(89.5, view.dec)) * DEG;
   const cosRa = Math.cos(ra);
@@ -210,20 +216,13 @@ export function meanSkyCenter(
 }
 
 /**
- * Projection stéréographique centrée sur `view` : elle conserve les angles
- * localement (pas de cisaillement) et affiche presque toute la sphère.
- * x vers l'est, y vers le nord, en radians pour les petits écarts.
+ * Projection stéréographique d'un vecteur céleste déjà calculé, avec une base
+ * de vue partagée : évite de refaire la trigonométrie pour chaque étoile.
  */
-export function projectSkyPoint(
-  raDeg: number,
-  decDeg: number,
-  view: SkyView
-): SkyProjection {
-  const vector = skyVector(raDeg, decDeg);
-  const { forward, east, north } = viewBasis(view);
-  const x = dot(vector, east);
-  const y = dot(vector, north);
-  const z = dot(vector, forward);
+export function projectSkyVector(vector: Vec3, basis: SkyBasis): SkyProjection {
+  const x = dot(vector, basis.east);
+  const y = dot(vector, basis.north);
+  const z = dot(vector, basis.forward);
   const denominator = 1 + z;
 
   if (denominator < MIN_PROJECTION_DENOMINATOR) {
@@ -236,6 +235,19 @@ export function projectSkyPoint(
     z,
     visible: true,
   };
+}
+
+/**
+ * Projection stéréographique centrée sur `view` : elle conserve les angles
+ * localement (pas de cisaillement) et affiche presque toute la sphère.
+ * x vers l'est, y vers le nord, en radians pour les petits écarts.
+ */
+export function projectSkyPoint(
+  raDeg: number,
+  decDeg: number,
+  view: SkyView
+): SkyProjection {
+  return projectSkyVector(skyVector(raDeg, decDeg), skyBasis(view));
 }
 
 export function projectionLocalScale(z: number): number {
@@ -251,7 +263,7 @@ export function skyTangentOffset(
   northRad: number
 ): SkyView {
   const vector = skyVector(raDeg, decDeg);
-  const basis = viewBasis({ ra: raDeg, dec: decDeg });
+  const basis = skyBasis({ ra: raDeg, dec: decDeg });
   const tanEast = Math.tan(eastRad);
   const tanNorth = Math.tan(northRad);
   const shifted: Vec3 = [

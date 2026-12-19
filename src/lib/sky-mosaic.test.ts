@@ -11,7 +11,10 @@ import {
   orientFieldOfViewForAspect,
   picturesOverlap,
   projectSkyPoint,
+  projectSkyVector,
+  skyBasis,
   skyTangentOffset,
+  skyVector,
   totalIntegrationSeconds,
 } from "./sky-mosaic";
 
@@ -150,6 +153,17 @@ describe("stereographic sky projection", () => {
 
   it("hides the antipodal point", () => {
     expect(projectSkyPoint(180, 0, view).visible).toBe(false);
+  });
+
+  it("projects a precomputed vector with a shared basis like projectSkyPoint", () => {
+    const shifted = { ra: 123, dec: -20 };
+    const basis = skyBasis(shifted);
+    const projected = projectSkyVector(skyVector(40, 10), basis);
+    const reference = projectSkyPoint(40, 10, shifted);
+    expect(projected.visible).toBe(reference.visible);
+    expect(projected.x).toBeCloseTo(reference.x, 8);
+    expect(projected.y).toBeCloseTo(reference.y, 8);
+    expect(projected.z).toBeCloseTo(reference.z, 8);
   });
 
   it("builds tangent offsets toward the local north", () => {
