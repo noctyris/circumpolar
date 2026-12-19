@@ -66,7 +66,7 @@ export default function AboutPage() {
           </h1>
 
           <p className="max-w-2xl font-body text-base leading-relaxed text-white/60 sm:text-lg">
-            Galerie personnelle d'images du ciel nocturne.
+            Galerie personnelle d{"\'"}images du ciel nocturne.
           </p>
 
           <p className="max-w-2xl font-body text-sm leading-relaxed text-white/60 sm:text-base">
@@ -97,10 +97,10 @@ export default function AboutPage() {
             </h2>
             <div className="space-y-4 font-body text-sm leading-relaxed text-white/60 sm:text-base">
               <p>
-                Tant qu'à photographier le ciel, autant en faire profiter tout le monde.
+                Tant qu{"\'"}à photographier le ciel, autant en faire profiter tout le monde.
               </p>
               <p>
-                En plus de ça, ce site mêle l'utile à l'agréable en faisant un portfolio.
+                En plus de ça, ce site mêle l{"\'"}utile à l{"\'"}agréable en faisant un portfolio.
               </p>
             </div>
           </section>
