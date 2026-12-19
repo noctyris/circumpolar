@@ -10,10 +10,11 @@ planétaire, avec les détails d'acquisition et de traitement de chaque image.
 ## ✨ Fonctionnalités
 
 - Galerie filtrable et groupable, avec ouverture des images en modale.
-- Fond de ciel animé : Voie lactée, étoiles filantes et parallaxe au scroll.
+- Fond de ciel animé : étoiles, étoiles filantes et parallaxe légère au scroll.
 - Planétarium en mosaïque : les photos sont posées dans le ciel à leur
-  position, avec rotation réglable depuis l'administration, étoiles réelles
-  et tracés de constellations sans noms sous les images.
+  position, avec rotation (et miroir est/ouest si besoin) réglable depuis
+  l'administration, étoiles réelles et tracés de constellations sans noms
+  sous les images.
 - Fiches techniques : matériel, poses, filtres, logiciels, coordonnées et
   classe de Bortle.
 - Versions annotées quand elles existent.

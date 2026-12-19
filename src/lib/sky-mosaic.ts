@@ -220,7 +220,8 @@ export function meanSkyCenter(
  * de vue partagée : évite de refaire la trigonométrie pour chaque étoile.
  */
 export function projectSkyVector(vector: Vec3, basis: SkyBasis): SkyProjection {
-  const x = dot(vector, basis.east);
+  // Carte du ciel standard vue de l'intérieur : nord en haut, est à gauche.
+  const x = -dot(vector, basis.east);
   const y = dot(vector, basis.north);
   const z = dot(vector, basis.forward);
   const denominator = 1 + z;
@@ -240,7 +241,7 @@ export function projectSkyVector(vector: Vec3, basis: SkyBasis): SkyProjection {
 /**
  * Projection stéréographique centrée sur `view` : elle conserve les angles
  * localement (pas de cisaillement) et affiche presque toute la sphère.
- * x vers l'est, y vers le nord, en radians pour les petits écarts.
+ * x vers l'ouest (est à gauche), y vers le nord, en radians pour les petits écarts.
  */
 export function projectSkyPoint(
   raDeg: number,

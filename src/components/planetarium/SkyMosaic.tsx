@@ -394,7 +394,7 @@ export default function SkyMosaic({
         if (denominator < 0.08) continue;
 
         const x =
-          cx +
+          cx -
           ((2 * (vector[0] * east[0] + vector[1] * east[1] + vector[2] * east[2])) /
             denominator) *
             pxPerRad;
@@ -426,7 +426,7 @@ export default function SkyMosaic({
       if (denominator < 0.08) continue;
 
       const x =
-        cx +
+        cx -
         ((2 * (vector[0] * east[0] + vector[1] * east[1] + vector[2] * east[2])) /
           denominator) *
           pxPerRad;
@@ -550,6 +550,8 @@ export default function SkyMosaic({
       ctx.fillRect(-drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
 
       if (loaded) {
+        ctx.save();
+        if (picture.sky_mirrored) ctx.scale(-1, 1);
         ctx.drawImage(
           loaded.image,
           -drawWidth / 2,
@@ -557,6 +559,7 @@ export default function SkyMosaic({
           drawWidth,
           drawHeight
         );
+        ctx.restore();
       } else {
         const placeholder = ctx.createLinearGradient(
           -drawWidth / 2,
@@ -672,7 +675,7 @@ export default function SkyMosaic({
         const north = (-dy / oldPxPerDeg) * shift;
         const dec = clamp(current.dec + north, -DEC_LIMIT, DEC_LIMIT);
         const ra = normalizeRa(
-          current.ra + east / Math.max(0.15, Math.cos(dec * DEG))
+          current.ra - east / Math.max(0.15, Math.cos(dec * DEG))
         );
 
         return { ra, dec, scale: nextScale };
@@ -804,7 +807,7 @@ export default function SkyMosaic({
       const pxPerDeg = Math.max(0.001, fitPx * current.scale);
       const dec = clamp(current.dec + dy / pxPerDeg, -DEC_LIMIT, DEC_LIMIT);
       const ra = normalizeRa(
-        current.ra - dx / pxPerDeg / Math.max(0.15, Math.cos(dec * DEG))
+        current.ra + dx / pxPerDeg / Math.max(0.15, Math.cos(dec * DEG))
       );
       return { ...current, ra, dec };
     });
@@ -841,7 +844,7 @@ export default function SkyMosaic({
 
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
-      const direction = event.key === "ArrowLeft" ? -1 : 1;
+      const direction = event.key === "ArrowLeft" ? 1 : -1;
       setView((current) => {
         const step = 90 / Math.max(0.001, fitPx * current.scale);
         const dec = current.dec;

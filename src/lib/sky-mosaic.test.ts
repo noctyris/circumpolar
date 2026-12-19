@@ -140,9 +140,9 @@ describe("stereographic sky projection", () => {
     expect(point.visible).toBe(true);
   });
 
-  it("maps 90 degrees east and north to a radius of 2", () => {
+  it("maps 90 degrees east to the left and north up at a radius of 2", () => {
     const east = projectSkyPoint(90, 0, view);
-    expect(east.x).toBeCloseTo(2, 5);
+    expect(east.x).toBeCloseTo(-2, 5);
     expect(east.y).toBeCloseTo(0, 5);
     expect(east.visible).toBe(true);
 
