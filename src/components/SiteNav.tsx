@@ -9,7 +9,7 @@ import { getDictionary, localePath, splitLocalePath } from "@/lib/i18n";
 const links = [
   { href: "/", label: "gallery", desktopOnly: true },
   { href: "/planetarium", label: "planetarium", desktopOnly: true },
-  { href: "/about", label: "about", desktopOnly: false },
+  { href: "/about", label: "about", desktopOnly: true },
 ] as const;
 
 export default function SiteNav() {

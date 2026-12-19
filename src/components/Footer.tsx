@@ -13,7 +13,7 @@ export default function Footer() {
   return (
     <footer className="relative mt-12 overflow-hidden border-t border-white/10 bg-[#08080d]/80">
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-28 h-40 bg-gradient-to-r from-indigo-500/10 via-cyan-400/5 to-fuchsia-400/10 blur-3xl" />
-      <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:flex-row sm:items-end sm:justify-between">
+      <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-8 sm:flex-row sm:items-end sm:justify-between sm:py-8">
         <div className="space-y-2">
           <p className="flex items-center gap-2 font-subtitle text-[11px] uppercase tracking-[0.24em] text-white/75">
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-indigo-400 to-cyan-300 shadow-[0_0_8px_rgba(99,102,241,0.8)]" />

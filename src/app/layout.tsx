@@ -1,6 +1,7 @@
 import AdminAccessButton from "@/components/AdminAccessButton";
 import Footer from "@/components/Footer";
 import LanguageBanner from "@/components/LanguageBanner";
+import MobileNav from "@/components/MobileNav";
 import SiteLogo from "@/components/SiteLogo";
 import SiteNav from "@/components/SiteNav";
 import Starfield from "@/components/Starfield";
@@ -63,6 +64,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   colorScheme: "dark",
   themeColor: "#0a0a0a",
+  viewportFit: "cover",
 };
 
 export default async function RootLayout({
@@ -103,6 +105,7 @@ export default async function RootLayout({
             {children}
           </main>
           <Footer />
+          <MobileNav />
           </div>
         </SessionProvider>
       </body>
