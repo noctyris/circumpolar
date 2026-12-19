@@ -16,7 +16,19 @@ const execFileAsync = promisify(execFile);
 
 const FAST_TIMEOUT_MS = 15_000;
 const SLOW_TIMEOUT_MS = 25_000;
+const REMOTE_TIMEOUT_MS = 50_000;
 const PREVIEW_WIDTH = 1600;
+
+const SOLVE_ATTEMPTS = [
+  { extra: ["-r", "3"], timeout: FAST_TIMEOUT_MS },
+  { extra: ["-r", "8", "-speed", "slow"], timeout: SLOW_TIMEOUT_MS },
+];
+
+type SolveParameters = {
+  raHours: number;
+  spd: number;
+  fovDeg: number;
+};
 
 export type SolveOrientationInput = {
   publicID: string;
@@ -61,49 +73,68 @@ async function fetchPreviewPng(publicID: string): Promise<Buffer> {
   return Buffer.from(await response.arrayBuffer());
 }
 
-/**
- * Résout l'image avec ASTAP autour des coordonnées fournies, puis retourne
- * la rotation et le miroir à stocker pour le planétarium.
- */
-export async function solvePictureOrientation(
-  input: SolveOrientationInput
+async function solveRemoteOrientation(
+  baseUrl: string,
+  image: Buffer,
+  params: SolveParameters
+): Promise<PlateSolution | null> {
+  const secret = process.env.PLATE_SOLVER_SECRET?.trim();
+  if (!secret) {
+    throw new Error("PLATE_SOLVER_SECRET manquant pour le solveur distant.");
+  }
+
+  const query = new URLSearchParams({
+    ra: params.raHours.toFixed(6),
+    spd: params.spd.toFixed(6),
+    fov: params.fovDeg.toFixed(5),
+  });
+  const endpoint = `${baseUrl.replace(/\/+$/, "")}/solve?${query.toString()}`;
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${secret}`,
+      "Content-Type": "image/png",
+    },
+    body: new Uint8Array(image),
+    signal: AbortSignal.timeout(REMOTE_TIMEOUT_MS),
+  });
+
+  if (response.status === 422) return null;
+  if (!response.ok) {
+    const detail = (await response.text().catch(() => "")).slice(0, 200);
+    throw new Error(
+      `Solveur distant en erreur (${response.status})${detail ? ` : ${detail}` : ""}.`
+    );
+  }
+
+  return parseAstapSolution(await response.text());
+}
+
+async function solveLocalOrientation(
+  image: Buffer,
+  params: SolveParameters
 ): Promise<PlateSolution | null> {
   const astapPath = process.env.ASTAP_PATH?.trim() || "/opt/astap/astap";
   const directory = await mkdtemp(join(tmpdir(), "circumpolar-solve-"));
 
   try {
-    const image = await fetchPreviewPng(input.publicID);
-    const size = pngSize(image);
-    if (!size) throw new Error("Format de prévisualisation inattendu.");
-
     const imagePath = join(directory, "image.png");
     await writeFile(imagePath, image);
-
-    const sensorField = estimateFieldOfView({
-      focal_length: input.focalLength ?? undefined,
-      camera: input.camera ?? "",
-    });
-    const field = orientFieldOfViewForAspect(sensorField, size.width / size.height);
-    const raHours = (((input.ra % 360) + 360) % 360) / 15;
 
     const baseArgs = [
       "-f",
       imagePath,
       "-ra",
-      raHours.toFixed(6),
+      params.raHours.toFixed(6),
       "-spd",
-      (90 + input.dec).toFixed(6),
+      params.spd.toFixed(6),
       "-fov",
-      field.heightDeg.toFixed(5),
+      params.fovDeg.toFixed(5),
       "-solve",
     ];
 
-    const attempts = [
-      { extra: ["-r", "3"], timeout: FAST_TIMEOUT_MS },
-      { extra: ["-r", "8", "-speed", "slow"], timeout: SLOW_TIMEOUT_MS },
-    ];
-
-    for (const [index, attempt] of attempts.entries()) {
+    for (const [index, attempt] of SOLVE_ATTEMPTS.entries()) {
       const outputPrefix = join(directory, `solution-${index}`);
       try {
         await execFileAsync(astapPath, [...baseArgs, ...attempt.extra, "-o", outputPrefix], {
@@ -133,6 +164,38 @@ export async function solvePictureOrientation(
   } finally {
     await rm(directory, { recursive: true, force: true }).catch(() => {});
   }
+}
+
+/**
+ * Résout l'image avec ASTAP autour des coordonnées fournies, puis retourne
+ * la rotation et le miroir à stocker pour le planétarium. Si
+ * PLATE_SOLVER_URL est défini, la résolution passe par le micro-service
+ * distant ; sinon ASTAP est lancé localement.
+ */
+export async function solvePictureOrientation(
+  input: SolveOrientationInput
+): Promise<PlateSolution | null> {
+  const image = await fetchPreviewPng(input.publicID);
+  const size = pngSize(image);
+  if (!size) throw new Error("Format de prévisualisation inattendu.");
+
+  const sensorField = estimateFieldOfView({
+    focal_length: input.focalLength ?? undefined,
+    camera: input.camera ?? "",
+  });
+  const field = orientFieldOfViewForAspect(sensorField, size.width / size.height);
+  const params: SolveParameters = {
+    raHours: (((input.ra % 360) + 360) % 360) / 15,
+    spd: 90 + input.dec,
+    fovDeg: field.heightDeg,
+  };
+
+  const remoteUrl = process.env.PLATE_SOLVER_URL?.trim();
+  if (remoteUrl) {
+    return solveRemoteOrientation(remoteUrl, image, params);
+  }
+
+  return solveLocalOrientation(image, params);
 }
 
 export async function applyAutoOrientation(

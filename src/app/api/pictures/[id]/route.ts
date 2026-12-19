@@ -7,6 +7,8 @@ import { prepareListForDb } from "@/app/lib/list-columns";
 import { readPictureRequest } from "@/app/lib/picture-request";
 import { applyAutoOrientation } from "@/lib/plate-solver";
 
+export const maxDuration = 60;
+
 const cloudinaryApiKey =
   process.env.CLOUDINARY_API_KEY ?? process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY;
 

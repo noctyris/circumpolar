@@ -6,6 +6,8 @@ import { prepareListForDb } from "@/app/lib/list-columns";
 import { readPictureRequest } from "@/app/lib/picture-request";
 import { applyAutoOrientation } from "@/lib/plate-solver";
 
+export const maxDuration = 60;
+
 export async function POST(req: NextRequest) {
   const session = await auth();
   if (!session?.user) {

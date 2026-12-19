@@ -39,8 +39,9 @@ planétaire, avec les détails d'acquisition et de traitement de chaque image.
 - PostgreSQL.
 - Un compte Cloudinary.
 - ASTAP (optionnel) : permet de calculer automatiquement la rotation et le
-  miroir des images dont les coordonnées sont renseignées. Sans ASTAP, renseigner
-  ces deux champs à la main dans l'administration.
+  miroir des images dont les coordonnées sont renseignées, localement ou via
+  une VM distante (voir [`solver/README.md`](solver/README.md)). Sans ASTAP,
+  renseigner ces deux champs à la main dans l'administration.
 
 ## 🚀 Installation
 
@@ -82,9 +83,13 @@ Le modèle complet est dans [`.env.example`](.env.example).
 - `CLOUDINARY_API_KEY` et `CLOUDINARY_API_SECRET` : configuration serveur
   Cloudinary. Le secret ne doit jamais être préfixé par `NEXT_PUBLIC_`.
 - `NEXT_PUBLIC_CLOUDINARY_MAX_UPLOAD_BYTES` : limite côté widget.
-- `ASTAP_PATH` : chemin du binaire ASTAP (par défaut `/opt/astap/astap`) pour
-  la résolution automatique de l'orientation. Si l'image n'est pas résoluble ou
-  si ASTAP est absent, l'enregistrement continue et les champs restent vides.
+- `ASTAP_PATH` : chemin du binaire ASTAP local (par défaut `/opt/astap/astap`)
+  pour la résolution automatique de l'orientation.
+- `PLATE_SOLVER_URL` et `PLATE_SOLVER_SECRET` : optionnels. Si
+  `PLATE_SOLVER_URL` est renseigné, la résolution passe par le micro-service
+  distant décrit dans [`solver/README.md`](solver/README.md) au lieu d'ASTAP
+  local. Si l'image n'est pas résoluble ou si le solveur est indisponible,
+  l'enregistrement continue et les champs restent vides.
 
 ## 🗄️ Base de données
 
