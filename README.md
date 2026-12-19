@@ -83,8 +83,9 @@ Le modèle complet est dans [`.env.example`](.env.example).
 - `CLOUDINARY_API_KEY` et `CLOUDINARY_API_SECRET` : configuration serveur
   Cloudinary. Le secret ne doit jamais être préfixé par `NEXT_PUBLIC_`.
 - `NEXT_PUBLIC_CLOUDINARY_MAX_UPLOAD_BYTES` : limite côté widget.
-- `ASTAP_PATH` : chemin du binaire ASTAP local (par défaut `/opt/astap/astap`)
-  pour la résolution automatique de l'orientation.
+- `ASTAP_PATH` : chemin du binaire ASTAP local (par défaut `/opt/astap/astap`,
+  ou `/opt/astap/astap_cli` sur une VM sans écran) pour la résolution
+  automatique de l'orientation.
 - `PLATE_SOLVER_URL` et `PLATE_SOLVER_SECRET` : optionnels. Si
   `PLATE_SOLVER_URL` est renseigné, la résolution passe par le micro-service
   distant décrit dans [`solver/README.md`](solver/README.md) au lieu d'ASTAP

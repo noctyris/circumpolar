@@ -16,14 +16,19 @@ Funnel écoute sur le port 443 public et redirige vers le port local 8787.
 sudo apt update
 sudo apt install -y python3 wget ca-certificates
 wget -O /tmp/astap_amd64.deb 'https://sourceforge.net/projects/astap-program/files/linux_installer/astap_amd64.deb/download'
+# Sur une VM ARM, remplacer astap_amd64.deb par astap_aarch64.deb.
 wget -O /tmp/d80_star_database.deb 'https://sourceforge.net/projects/astap-program/files/star_databases/d80_star_database.deb/download'
 sudo apt install -y /tmp/astap_amd64.deb /tmp/d80_star_database.deb
-ls -l /opt/astap/astap
+ls -l /opt/astap/astap /opt/astap/astap_cli
 ```
 
 La base D80 (environ 1,3 Go) couvre les champs de 0,15° à 6°. Si la VM manque
 de place, `d50_star_database.deb` (environ 900 Mo) suffit pour les images
 actuelles mais s'arrête à 0,2°.
+
+Sur une VM sans écran, le binaire `astap` (interface graphique) s'arrête avec
+`cannot open display`. Utiliser le binaire sans interface fourni par ASTAP :
+mettre `ASTAP_PATH=/opt/astap/astap_cli` dans `/etc/astap-solver.env`.
 
 ## 2. Installer le micro-service
 
@@ -37,7 +42,7 @@ SECRET=$(openssl rand -hex 32)
 echo "Secret à recopier dans Vercel : $SECRET"
 sudo tee /etc/astap-solver.env >/dev/null <<EOF
 PLATE_SOLVER_SECRET=$SECRET
-ASTAP_PATH=/opt/astap/astap
+ASTAP_PATH=/opt/astap/astap_cli
 PLATE_SOLVER_PORT=8787
 EOF
 sudo chmod 600 /etc/astap-solver.env
