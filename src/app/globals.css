@@ -44,6 +44,48 @@ body {
   color: #ffffff;
 }
 
+.starfield-nebula {
+  background:
+    radial-gradient(38rem 26rem at 78% 12%, rgba(99, 102, 241, 0.07), transparent 70%),
+    radial-gradient(32rem 22rem at 12% 68%, rgba(34, 211, 238, 0.04), transparent 72%);
+}
+
+.starfield-star {
+  position: absolute;
+  border-radius: 9999px;
+  opacity: var(--star-base, 0.25);
+  animation: star-twinkle var(--star-duration, 4s) ease-in-out var(--star-delay, 0s) infinite;
+  will-change: opacity, transform;
+}
+
+.starfield-star-white {
+  background: radial-gradient(circle, #ffffff 0%, rgba(224, 231, 255, 0.7) 45%, transparent 75%);
+  box-shadow: 0 0 4px rgba(224, 231, 255, 0.35);
+}
+
+.starfield-star-indigo {
+  background: radial-gradient(circle, #c7d2fe 0%, rgba(129, 140, 248, 0.65) 45%, transparent 75%);
+  box-shadow: 0 0 5px rgba(129, 140, 248, 0.4);
+}
+
+.starfield-star-cyan {
+  background: radial-gradient(circle, #cffafe 0%, rgba(103, 232, 249, 0.6) 45%, transparent 75%);
+  box-shadow: 0 0 5px rgba(103, 232, 249, 0.35);
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: var(--star-base, 0.25);
+    transform: scale(0.82);
+  }
+
+  50% {
+    opacity: var(--star-max, 0.7);
+    transform: scale(1.18);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

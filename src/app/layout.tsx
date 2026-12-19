@@ -3,6 +3,7 @@ import Footer from "@/components/Footer";
 import LanguageBanner from "@/components/LanguageBanner";
 import SiteLogo from "@/components/SiteLogo";
 import SiteNav from "@/components/SiteNav";
+import Starfield from "@/components/Starfield";
 import { Syncopate, Sora, Geist } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
 import type { Metadata, Viewport } from "next";
@@ -85,7 +86,9 @@ export default async function RootLayout({
           {locale === "fr" ? "Aller au contenu" : "Skip to content"}
         </a>
         <SessionProvider session={session}>
+          <Starfield />
           {modal}
+          <div className="relative z-10 flex min-h-screen flex-col">
           <header className="max-w-7xl mx-auto p-4 pb-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 w-full">
             <div className="font-title text-2xl sm:text-4xl md:text-5xl uppercase tracking-[0.12em] sm:tracking-[0.2em] text-transparent bg-clip-text bg-gradient-to-b from-white to-white/40 m-0 min-w-0">
               <SiteLogo />
@@ -100,6 +103,7 @@ export default async function RootLayout({
             {children}
           </main>
           <Footer />
+          </div>
         </SessionProvider>
       </body>
     </html>
