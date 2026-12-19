@@ -20,6 +20,19 @@ describe("normalizeList", () => {
 });
 
 describe("normalizePictureLists", () => {
+  it("trims stray whitespace around titles and targets", () => {
+    const result = normalizePictureLists({
+      id: 1,
+      title: "  Galaxie du Sorcier ",
+      target: "NGC 7380\t ",
+    });
+
+    expect(result.title).toBe("Galaxie du Sorcier");
+    expect(result.target).toBe("NGC 7380");
+
+    expect(normalizePictureLists({ id: 2, title: "   ", target: "M42" }).title).toBeNull();
+  });
+
   it("normalizes numeric database columns and lists", () => {
     const result = normalizePictureLists({
       id: 1,

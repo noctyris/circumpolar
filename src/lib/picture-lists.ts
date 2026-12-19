@@ -20,6 +20,10 @@ export function normalizeList(value: unknown): string[] | undefined {
   return unique.length > 0 ? unique : undefined;
 }
 
+function toTrimmedText(value: unknown): unknown {
+  return typeof value === "string" ? value.trim() : value;
+}
+
 function toNumber(value: unknown): number | undefined {
   if (value === null || value === undefined || value === "") return undefined;
 
@@ -30,6 +34,8 @@ function toNumber(value: unknown): number | undefined {
 export function normalizePictureLists(row: Record<string, unknown>): Picture {
   return {
     ...row,
+    title: typeof row.title === "string" ? row.title.trim() || null : row.title,
+    target: toTrimmedText(row.target),
     accessories: normalizeList(row.accessories),
     processing_software: normalizeList(row.processing_software),
     // PostgreSQL renvoie les colonnes numeric sous forme de chaînes.
