@@ -5,6 +5,7 @@ import { auth } from "@root/auth";
 import sql from "@/app/lib/data";
 import { prepareListForDb } from "@/app/lib/list-columns";
 import { readPictureRequest } from "@/app/lib/picture-request";
+import { applyAutoOrientation } from "@/lib/plate-solver";
 
 const cloudinaryApiKey =
   process.env.CLOUDINARY_API_KEY ?? process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY;
@@ -54,7 +55,13 @@ export async function PUT(
       return NextResponse.json({ error: "Image introuvable." }, { status: 404 });
     }
 
-    const data = payload.data;
+    let data = payload.data;
+    try {
+      data = await applyAutoOrientation(data);
+    } catch (solveError) {
+      console.warn("Résolution automatique de l'orientation ignorée :", solveError);
+    }
+
     const accessoryList = await prepareListForDb(data.accessories, "accessories");
     const softwareList = await prepareListForDb(data.processing_software, "processing_software");
     const accessoryParam = Array.isArray(accessoryList) ? sql.json(accessoryList) : accessoryList;

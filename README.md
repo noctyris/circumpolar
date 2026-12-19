@@ -12,9 +12,10 @@ planétaire, avec les détails d'acquisition et de traitement de chaque image.
 - Galerie filtrable et groupable, avec ouverture des images en modale.
 - Fond de ciel animé : étoiles, étoiles filantes et parallaxe légère au scroll.
 - Planétarium en mosaïque : les photos sont posées dans le ciel à leur
-  position, avec rotation (et miroir est/ouest si besoin) réglable depuis
-  l'administration, étoiles réelles et tracés de constellations sans noms
-  sous les images.
+  position, avec rotation (et miroir est/ouest si besoin) calculée
+  automatiquement à l'enregistrement quand ASTAP est disponible, ou réglable
+  depuis l'administration, étoiles réelles et tracés de constellations sans
+  noms sous les images.
 - Fiches techniques : matériel, poses, filtres, logiciels, coordonnées et
   classe de Bortle.
 - Versions annotées quand elles existent.
@@ -37,6 +38,9 @@ planétaire, avec les détails d'acquisition et de traitement de chaque image.
   est fourni).
 - PostgreSQL.
 - Un compte Cloudinary.
+- ASTAP (optionnel) : permet de calculer automatiquement la rotation et le
+  miroir des images dont les coordonnées sont renseignées. Sans ASTAP, renseigner
+  ces deux champs à la main dans l'administration.
 
 ## 🚀 Installation
 
@@ -78,6 +82,9 @@ Le modèle complet est dans [`.env.example`](.env.example).
 - `CLOUDINARY_API_KEY` et `CLOUDINARY_API_SECRET` : configuration serveur
   Cloudinary. Le secret ne doit jamais être préfixé par `NEXT_PUBLIC_`.
 - `NEXT_PUBLIC_CLOUDINARY_MAX_UPLOAD_BYTES` : limite côté widget.
+- `ASTAP_PATH` : chemin du binaire ASTAP (par défaut `/opt/astap/astap`) pour
+  la résolution automatique de l'orientation. Si l'image n'est pas résoluble ou
+  si ASTAP est absent, l'enregistrement continue et les champs restent vides.
 
 ## 🗄️ Base de données
 
@@ -85,6 +92,8 @@ Le modèle complet est dans [`.env.example`](.env.example).
 - `db/migrations/001_picture_lists_to_jsonb.sql` : conversion historique des
   listes texte en JSONB.
 - `db/migrations/002_login_attempts.sql` : table du rate limit partagé.
+- `db/migrations/003_sky_rotation.sql` et `004_sky_mirrored.sql` : rotation et
+  miroir des images dans le planétarium.
 
 La table `login_attempts` est utilisée par le limiteur de connexion. Le code
 retombe sur un compteur mémoire si elle n'est pas encore présente.

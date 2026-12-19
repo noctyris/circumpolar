@@ -565,7 +565,7 @@ export default function UploadPage() {
                                             className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                         <p className="mt-1 text-xs text-slate-500">
-                                            Rotation appliquée à l’image : 0 = nord en haut, valeur positive = sens horaire.
+                                            Laisse vide : l’orientation est calculée automatiquement à l’enregistrement à partir des coordonnées (ASTAP) si l’image est résoluble. 0 = nord en haut, valeur positive = sens horaire.
                                         </p>
                                     </div>
                                     <div className="lg:col-span-2">
@@ -580,7 +580,7 @@ export default function UploadPage() {
                                             <span>
                                                 <span className="block text-sm font-medium">Image en miroir est/ouest</span>
                                                 <span className="mt-1 block text-xs text-slate-500">
-                                                    À cocher si l’image source est retournée horizontalement par rapport au ciel.
+                                                    À cocher si l’image source est retournée horizontalement par rapport au ciel. Détecté automatiquement quand la rotation est laissée vide.
                                                 </span>
                                             </span>
                                         </label>
