@@ -23,6 +23,8 @@ Toujours sauvegarder avant une migration.
 1. `001_picture_lists_to_jsonb.sql` : convertit les anciennes listes texte en
    JSONB. À exécuter uniquement si les colonnes sont encore de type texte.
 2. `002_login_attempts.sql` : ajoute la table du limiteur de connexion.
+3. `003_sky_rotation.sql` : ajoute la rotation optionnelle des images dans
+   la mosaïque du planétarium.
 
 ## Compte administrateur
 

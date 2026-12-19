@@ -10,11 +10,13 @@ planétaire, avec les détails d'acquisition et de traitement de chaque image.
 ## ✨ Fonctionnalités
 
 - Galerie filtrable et groupable, avec ouverture des images en modale.
+- Planétarium en mosaïque : les photos sont posées dans le ciel à leur
+  position, avec rotation réglable depuis l'administration.
 - Fiches techniques : matériel, poses, filtres, logiciels, coordonnées et
   classe de Bortle.
 - Versions annotées quand elles existent.
 - Administration protégée : ajout, modification et suppression d'images,
-  uploads Cloudinary signés.
+  téléchargement des originaux, uploads Cloudinary signés.
 - Flux RSS, sitemap, robots et métadonnées Open Graph.
 
 ## 🛠️ Stack
