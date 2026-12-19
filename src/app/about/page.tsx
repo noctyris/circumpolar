@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowUpRight, Camera, MapPin, Sparkles, Telescope } from "lu
 export const metadata: Metadata = {
   title: "À propos",
   description:
-    "Noctyris, photos du ciel depuis le Morbihan. Ciel profond, Lune, Soleil, planétaire, et les infos derrière chaque image.",
+    "Noctyris, photograĥie amateur. Ciel profond, Lune, Soleil, planétaire, et les infos derrière chaque image.",
   alternates: { canonical: "/about" },
   openGraph: {
     type: "profile",
@@ -66,7 +66,7 @@ export default function AboutPage() {
           </h1>
 
           <p className="max-w-2xl font-body text-base leading-relaxed text-white/60 sm:text-lg">
-            Galerie personnelle d'images du ciel nocture.
+            Galerie personnelle d'images du ciel nocturne.
           </p>
 
           <p className="max-w-2xl font-body text-sm leading-relaxed text-white/60 sm:text-base">
@@ -145,6 +145,12 @@ export default function AboutPage() {
                   {item}
                 </span>
               ))}
+                <Link
+                    href="https://instaslice-studio.vercel.app/"
+                    className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[11px] text-white/65"
+                >
+                    Instaslice Studio
+                </Link>
             </div>
           </section>
         </div>
