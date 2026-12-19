@@ -21,6 +21,7 @@ export interface Picture {
   processing_software?: string[];
   ra?:                  number;
   dec?:                 number;
+  sky_rotation?:        number;
   bortle_class?:        number;
   location?:            string;
   target_category:      string;

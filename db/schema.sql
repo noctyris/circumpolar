@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS pictures (
   processing_software jsonb,
   ra numeric,
   dec numeric,
+  sky_rotation numeric,
   bortle_class numeric,
   location text,
   upload_date timestamptz NOT NULL DEFAULT now()

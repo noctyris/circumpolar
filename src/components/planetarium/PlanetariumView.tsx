@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useMemo } from "react";
 import { Sparkles } from "lucide-react";
 import ProtectedImage from "@/components/ProtectedImage";
-import SkySphere from "@/components/planetarium/SkySphere";
+import SkyMosaic from "@/components/planetarium/SkyMosaic";
 import { categoryLabel, getDictionary, localePath, type Locale } from "@/lib/i18n";
 import {
   countPlanetariumCategories,
@@ -14,6 +14,7 @@ import {
   serializePlanetariumCategories,
   type PlanetariumPicture,
 } from "@/lib/planetarium";
+import { dedupePlanetariumPictures } from "@/lib/sky-mosaic";
 import { PICTURE_CATEGORIES } from "@/lib/picture-schema";
 
 const chartCategories = PICTURE_CATEGORIES;
@@ -38,6 +39,7 @@ export default function PlanetariumView({
     () => filterPlanetariumPictures(pictures, categories),
     [pictures, categories]
   );
+  const displayed = useMemo(() => dedupePlanetariumPictures(visible), [visible]);
   const counts = useMemo(() => countPlanetariumCategories(pictures), [pictures]);
   const availableCategories = chartCategories.filter((category) => (counts[category] ?? 0) > 0);
 
@@ -99,8 +101,8 @@ export default function PlanetariumView({
       </div>
 
       <p className="font-mono text-[10px] uppercase tracking-widest text-white/50" role="status">
-        {visible.length}{" "}
-        {visible.length === 1 ? dictionary.placedOne : dictionary.placedMany}
+        {displayed.length}{" "}
+        {displayed.length === 1 ? dictionary.placedOne : dictionary.placedMany}
       </p>
 
       {categories.length === 0 ? (
@@ -114,14 +116,18 @@ export default function PlanetariumView({
         </div>
       ) : (
         <>
-          <SkySphere pictures={visible} locale={locale} />
+          <SkyMosaic
+            key={displayed.map((picture) => picture.id).join("-")}
+            pictures={displayed}
+            locale={locale}
+          />
 
           <section className="space-y-3" aria-label={dictionary.objectList}>
             <h2 className="border-b border-white/10 pb-2 font-subtitle text-xs uppercase tracking-[0.25em] text-white/60">
               {dictionary.objectList}
             </h2>
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {visible.map((picture) => (
+              {displayed.map((picture) => (
                 <li key={picture.id}>
                   <Link
                     href={localePath(locale, `/image/${picture.id}`)}

@@ -63,6 +63,7 @@ export const pictureInputSchema = z.object({
   processing_softwares: listValue,
   ra: optionalNumber(0, 360),
   dec: optionalNumber(-90, 90),
+  sky_rotation: optionalNumber(-180, 180),
   bortle_class: optionalNumber(1, 9),
   location: optionalText(160),
 });

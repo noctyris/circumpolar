@@ -78,6 +78,7 @@ export async function PUT(
         processing_software = ${softwareParam},
         ra = ${data.ra ?? null},
         dec = ${data.dec ?? null},
+        sky_rotation = ${data.sky_rotation ?? null},
         bortle_class = ${data.bortle_class ?? null},
         location = ${data.location}
       WHERE id = ${id}

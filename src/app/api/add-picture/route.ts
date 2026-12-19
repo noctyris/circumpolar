@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
         processing_software,
         ra,
         dec,
+        sky_rotation,
         bortle_class,
         location
       )
@@ -64,6 +65,7 @@ export async function POST(req: NextRequest) {
         ${softwareParam},
         ${data.ra ?? null},
         ${data.dec ?? null},
+        ${data.sky_rotation ?? null},
         ${data.bortle_class ?? null},
         ${data.location}
       )

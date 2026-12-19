@@ -139,6 +139,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
             processing_software: image.processing_software ?? null,
             ra: typeof image.ra === "number" ? image.ra : null,
             dec: typeof image.dec === "number" ? image.dec : null,
+            sky_rotation: typeof image.sky_rotation === "number" ? image.sky_rotation : null,
             bortle_class: typeof image.bortle_class === "number" ? image.bortle_class : null,
             location: image.location || null,
         };
@@ -595,6 +596,29 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                             }
                                             className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
+                                    </div>
+                                    <div className="lg:col-span-2">
+                                        <label htmlFor="edit-rotation" className="mb-1 block text-sm font-medium">
+                                            Rotation dans le planétarium (°)
+                                        </label>
+                                        <input
+                                            id="edit-rotation"
+                                            type="number"
+                                            min={-180}
+                                            max={180}
+                                            step={1}
+                                            value={image.sky_rotation ?? ""}
+                                            onChange={(e) =>
+                                                updateImageProp(
+                                                    "sky_rotation",
+                                                    e.target.value === "" ? "" : Number(e.target.value)
+                                                )
+                                            }
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
+                                        />
+                                        <p className="mt-1 text-xs text-slate-500">
+                                            0 = nord en haut, valeur positive = sens horaire.
+                                        </p>
                                     </div>
                                 </div>
                             ),

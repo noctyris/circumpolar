@@ -32,7 +32,7 @@ const SORT_COLUMNS: Record<PictureSort, string> = {
 const PICTURE_COLUMNS = `
   id, title, target, publicid, annotated_publicid, capture_date, optics,
   camera, mount, accessories, focal_length, f_number, capture_data,
-  processing_software, ra, dec, bortle_class, location, target_category,
+  processing_software, ra, dec, sky_rotation, bortle_class, location, target_category,
   upload_date
 `;
 

@@ -37,6 +37,7 @@ export function normalizePictureLists(row: Record<string, unknown>): Picture {
     f_number: toNumber(row.f_number),
     ra: toNumber(row.ra),
     dec: toNumber(row.dec),
+    sky_rotation: toNumber(row.sky_rotation),
     bortle_class: toNumber(row.bortle_class),
   } as unknown as Picture;
 }

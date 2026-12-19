@@ -190,7 +190,7 @@ const fr = {
   planetarium: {
     metaTitle: "Planétarium",
     metaDescription:
-      "Planétarium des images personnelles : chaque photo placée à sa position dans le ciel.",
+      "Mosaïque des images personnelles : chaque photo est posée dans le ciel à sa position et à son échelle.",
     heading: "Planétarium",
     description: "Chaque image placée dans le ciel selon ses coordonnées.",
     categoriesLabel: "Catégories affichées",
@@ -199,8 +199,8 @@ const fr = {
     emptySelection: "Aucune image avec des coordonnées pour cette sélection.",
     emptyHint: "Ajoute des coordonnées (RA / Dec) aux images pour les placer dans le ciel.",
     selectCategory: "Sélectionne au moins une catégorie.",
-    sphereAria: "Sphère céleste interactive avec les photos placées à leurs coordonnées.",
-    dragHint: "Glisser pour tourner · molette pour zoomer · cliquer une image pour l’ouvrir",
+    mosaicAria: "Mosaïque du ciel avec les photos posées à leurs coordonnées.",
+    dragHint: "Glisser pour explorer · molette pour zoomer · cliquer une image pour l’ouvrir",
     zoomIn: "Zoomer",
     zoomOut: "Dézoomer",
     resetView: "Réinitialiser la vue",
@@ -407,7 +407,7 @@ const en: Dictionary = {
   planetarium: {
     metaTitle: "Planetarium",
     metaDescription:
-      "Personal image planetarium: each photo placed at its position in the sky.",
+      "Mosaic of personal images: each photo sits in the sky at its position and scale.",
     heading: "Planetarium",
     description: "Every image placed in the sky according to its coordinates.",
     categoriesLabel: "Displayed categories",
@@ -416,8 +416,8 @@ const en: Dictionary = {
     emptySelection: "No image with coordinates for this selection.",
     emptyHint: "Add coordinates (RA / Dec) to images to place them in the sky.",
     selectCategory: "Select at least one category.",
-    sphereAria: "Interactive celestial sphere with photos placed at their coordinates.",
-    dragHint: "Drag to rotate · scroll to zoom · click an image to open it",
+    mosaicAria: "Sky mosaic with photos placed at their coordinates.",
+    dragHint: "Drag to explore · scroll to zoom · click an image to open it",
     zoomIn: "Zoom in",
     zoomOut: "Zoom out",
     resetView: "Reset view",
