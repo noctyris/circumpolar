@@ -49,7 +49,7 @@ export default function FormTabs<T extends string>({
       <div
         role="tablist"
         aria-label="Sections du formulaire"
-        className="flex gap-1 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/60 p-1"
+        className="sticky top-0 z-20 flex gap-1 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/90 p-1 backdrop-blur-md"
       >
         {tabs.map((tab, index) => {
           const Icon = tab.icon;
@@ -69,7 +69,7 @@ export default function FormTabs<T extends string>({
               tabIndex={active ? 0 : -1}
               onClick={() => onTabChange(tab.id)}
               onKeyDown={(event) => onKeyDown(event, index)}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 font-subtitle text-[10px] uppercase tracking-widest transition sm:px-4 ${
+              className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-3 font-subtitle text-[10px] uppercase tracking-widest transition sm:px-4 sm:py-2.5 ${
                 active
                   ? "bg-slate-800 text-white shadow-sm"
                   : "text-slate-300 hover:bg-slate-900 hover:text-slate-100"
@@ -91,7 +91,7 @@ export default function FormTabs<T extends string>({
           data-form-tab={tab.id}
           hidden={activeTab !== tab.id}
           tabIndex={0}
-          className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/50 p-6"
+          className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/50 p-4 sm:p-6"
         >
           {tab.content}
         </section>

@@ -58,12 +58,12 @@ async function DashboardContent({ showIncomplete }: { showIncomplete: boolean })
         </p>
       )}
 
-      <div className="pointer-events-none sticky bottom-6 z-30 mt-auto self-end">
+      <div className="pointer-events-none sticky bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-30 mt-auto self-end pt-6">
         <Link
           href="/dashboard/new"
           aria-label="Ajouter une nouvelle capture"
           title="Ajouter une nouvelle capture"
-          className="pointer-events-auto -mr-7 flex h-12 w-12 items-center justify-center rounded-full bg-white/80 text-4xl text-black shadow-lg transition hover:bg-white"
+          className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/85 text-4xl leading-none text-black shadow-[0_18px_45px_-15px_rgba(255,255,255,0.45)] transition hover:bg-white active:scale-95 sm:h-12 sm:w-12"
         >
           +
         </Link>

@@ -35,7 +35,7 @@ export default function UploadButton({
                 <button
                     type="button"
                     onClick={() => setResource("")}
-                    className="text-slate-400 hover:text-red-400 p-1"
+                    className="text-slate-400 hover:text-red-400 p-2"
                     title="Supprimer l'image"
                     aria-label="Retirer l'image"
                 >
@@ -48,7 +48,7 @@ export default function UploadButton({
     // Placeholder pendant le rendu SSR initial pour éviter le conflit d'attributs
     if (!mounted) {
         return (
-            <div className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-slate-800 border border-dashed border-slate-600 rounded-lg text-sm text-slate-400 opacity-60">
+            <div className="w-full flex items-center justify-center gap-2 py-3.5 px-4 bg-slate-800 border border-dashed border-slate-600 rounded-lg text-sm text-slate-400 opacity-60">
                 <Upload className="w-4 h-4 text-cyan-400" />
                 <span>{label}</span>
             </div>
@@ -91,7 +91,7 @@ export default function UploadButton({
                 handler(result);
                 widget.close();
             }}
-            className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-slate-800 hover:bg-slate-700 border border-dashed border-slate-600 rounded-lg text-sm text-slate-200 transition"
+            className="w-full flex items-center justify-center gap-2 py-3.5 px-4 bg-slate-800 hover:bg-slate-700 border border-dashed border-slate-600 rounded-lg text-sm text-slate-200 transition"
         >
             <Upload className="w-4 h-4 text-cyan-400" />
             <span>{label}</span>

@@ -189,7 +189,7 @@ export default function UploadPage() {
     const [generalTab, equipmentTab, acquisitionTab, locationTab] = tabConfig;
 
     return (
-        <div className="mx-auto max-w-4xl px-4">
+        <div className="mx-auto max-w-4xl">
             <header className="mb-6 space-y-2">
                 <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-cyan-400">
                     Administration
@@ -225,7 +225,7 @@ export default function UploadPage() {
                                             type="text"
                                             value={title}
                                             onChange={(e) => setTitle(e.target.value)}
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                     <div>
@@ -238,7 +238,7 @@ export default function UploadPage() {
                                             type="text"
                                             value={target}
                                             onChange={(e) => setTarget(e.target.value)}
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                     <div>
@@ -250,7 +250,7 @@ export default function UploadPage() {
                                             required
                                             value={targetCategory}
                                             onChange={(e) => setTargetCategory(e.target.value)}
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         >
                                             <option value="" disabled>
                                                 Choisir une catégorie
@@ -273,7 +273,7 @@ export default function UploadPage() {
                                             type="date"
                                             value={captureDate}
                                             onChange={(e) => setCaptureDate(e.target.value)}
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                     <div>
@@ -316,7 +316,7 @@ export default function UploadPage() {
                                             list="optics-list"
                                             value={optics}
                                             onChange={(e) => setOptics(e.target.value)}
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                         <datalist id="optics-list">
                                             {suggestions.optics.map((item) => (
@@ -335,7 +335,7 @@ export default function UploadPage() {
                                             list="camera-list"
                                             value={camera}
                                             onChange={(e) => setCamera(e.target.value)}
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                         <datalist id="camera-list">
                                             {suggestions.camera.map((item) => (
@@ -351,7 +351,7 @@ export default function UploadPage() {
                                             list="mount-list"
                                             value={mount}
                                             onChange={(e) => setMount(e.target.value)}
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                         <datalist id="mount-list">
                                             {suggestions.mount.map((item) => (
@@ -368,7 +368,7 @@ export default function UploadPage() {
                                             onChange={(e) =>
                                                 setFocalLength(e.target.value === "" ? "" : Number(e.target.value))
                                             }
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                     <div>
@@ -380,7 +380,7 @@ export default function UploadPage() {
                                             onChange={(e) =>
                                                 setFNumber(e.target.value === "" ? "" : Number(e.target.value))
                                             }
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                     <div className="md:col-span-2">
@@ -417,7 +417,7 @@ export default function UploadPage() {
                                                     onChange={(e) =>
                                                         updateCaptureRow(index, "filter", e.target.value)
                                                     }
-                                                    className="rounded border border-slate-700 bg-slate-800 p-2"
+                                                    className="rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                                 />
                                                 <input
                                                     type="number"
@@ -427,7 +427,7 @@ export default function UploadPage() {
                                                     onChange={(e) =>
                                                         updateCaptureRow(index, "count", Number(e.target.value))
                                                     }
-                                                    className="rounded border border-slate-700 bg-slate-800 p-2"
+                                                    className="rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                                 />
                                                 <input
                                                     type="number"
@@ -437,7 +437,7 @@ export default function UploadPage() {
                                                     onChange={(e) =>
                                                         updateCaptureRow(index, "exposure", Number(e.target.value))
                                                     }
-                                                    className="rounded border border-slate-700 bg-slate-800 p-2"
+                                                    className="rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                                 />
                                                 <button
                                                     type="button"
@@ -457,7 +457,7 @@ export default function UploadPage() {
                                         <button
                                             type="button"
                                             onClick={addCaptureRow}
-                                            className="block pt-1 text-sm text-cyan-400 hover:underline"
+                                            className="block py-2 text-sm text-cyan-400 hover:underline"
                                         >
                                             + Ajouter une ligne de poses
                                         </button>
@@ -485,7 +485,7 @@ export default function UploadPage() {
                                             list="location-list"
                                             value={location}
                                             onChange={(e) => setLocation(e.target.value)}
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                         <datalist id="location-list">
                                             {suggestions.location.map((item) => (
@@ -507,7 +507,7 @@ export default function UploadPage() {
                                             onChange={(e) =>
                                                 setBortleClass(e.target.value === "" ? "" : Number(e.target.value))
                                             }
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                     <div>
@@ -524,7 +524,7 @@ export default function UploadPage() {
                                             onChange={(e) =>
                                                 setRa(e.target.value === "" ? "" : Number(e.target.value))
                                             }
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                     <div>
@@ -541,7 +541,7 @@ export default function UploadPage() {
                                             onChange={(e) =>
                                                 setDec(e.target.value === "" ? "" : Number(e.target.value))
                                             }
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                 </div>
@@ -553,7 +553,7 @@ export default function UploadPage() {
                 <button
                     type="submit"
                     disabled={loading}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-600 px-6 py-3 font-medium text-white transition hover:bg-cyan-500 disabled:opacity-50"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-600 px-6 py-3.5 font-medium text-white transition hover:bg-cyan-500 disabled:opacity-50"
                 >
                     {loading ? (
                         "Enregistrement..."

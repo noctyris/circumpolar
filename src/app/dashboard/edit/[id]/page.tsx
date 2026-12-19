@@ -207,7 +207,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
 
     if (loadError) {
         return (
-            <div className="mx-auto max-w-4xl px-4">
+            <div className="mx-auto max-w-4xl">
                 <div role="alert" className="rounded border border-red-500 bg-red-500/10 p-3 text-red-400">
                     {loadError}
                 </div>
@@ -217,7 +217,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
 
     if (!image) {
         return (
-            <div className="mx-auto max-w-4xl space-y-4 px-4" role="status" aria-live="polite">
+            <div className="mx-auto max-w-4xl space-y-4" role="status" aria-live="polite">
                 <span className="sr-only">Chargement de la capture…</span>
                 <div className="h-8 w-48 animate-pulse rounded bg-white/10" />
                 <div className="h-12 animate-pulse rounded-xl bg-white/5" />
@@ -227,7 +227,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
     }
 
     return (
-        <div className="mx-auto max-w-4xl px-4">
+        <div className="mx-auto max-w-4xl">
             <header className="mb-6 space-y-2">
                 <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-cyan-400">
                     Administration
@@ -264,7 +264,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                             type="text"
                                             value={image.title ?? ""}
                                             onChange={(e) => updateImageProp("title", e.target.value)}
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                     <div>
@@ -277,7 +277,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                             type="text"
                                             value={image.target}
                                             onChange={(e) => updateImageProp("target", e.target.value)}
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                     <div>
@@ -291,7 +291,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                             onChange={(e) =>
                                                 updateImageProp("target_category", e.target.value)
                                             }
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         >
                                             <option value="Ciel profond">Ciel profond</option>
                                             <option value="Lunaire">Lunaire</option>
@@ -313,7 +313,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                             onChange={(e) =>
                                                 updateImageProp("capture_date", e.target.value)
                                             }
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                     <div className="md:col-span-2">
@@ -349,7 +349,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                             list="optics-list"
                                             value={image.optics}
                                             onChange={(e) => updateImageProp("optics", e.target.value)}
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                         <datalist id="optics-list">
                                             {suggestions.optics.map((item) => (
@@ -368,7 +368,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                             list="camera-list"
                                             value={image.camera}
                                             onChange={(e) => updateImageProp("camera", e.target.value)}
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                         <datalist id="camera-list">
                                             {suggestions.camera.map((item) => (
@@ -384,7 +384,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                             list="mount-list"
                                             value={image.mount ?? ""}
                                             onChange={(e) => updateImageProp("mount", e.target.value)}
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                         <datalist id="mount-list">
                                             {suggestions.mount.map((item) => (
@@ -404,7 +404,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                                     e.target.value === "" ? "" : Number(e.target.value)
                                                 )
                                             }
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                     <div>
@@ -419,7 +419,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                                     e.target.value === "" ? "" : Number(e.target.value)
                                                 )
                                             }
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                     <div className="md:col-span-2">
@@ -458,7 +458,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                                     onChange={(e) =>
                                                         updateCaptureRow(index, "filter", e.target.value)
                                                     }
-                                                    className="rounded border border-slate-700 bg-slate-800 p-2"
+                                                    className="rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                                 />
                                                 <input
                                                     type="number"
@@ -468,7 +468,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                                     onChange={(e) =>
                                                         updateCaptureRow(index, "count", Number(e.target.value))
                                                     }
-                                                    className="rounded border border-slate-700 bg-slate-800 p-2"
+                                                    className="rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                                 />
                                                 <input
                                                     type="number"
@@ -478,7 +478,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                                     onChange={(e) =>
                                                         updateCaptureRow(index, "exposure", Number(e.target.value))
                                                     }
-                                                    className="rounded border border-slate-700 bg-slate-800 p-2"
+                                                    className="rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                                 />
                                                 <button
                                                     type="button"
@@ -498,7 +498,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                         <button
                                             type="button"
                                             onClick={addCaptureRow}
-                                            className="block pt-1 text-sm text-cyan-400 hover:underline"
+                                            className="block py-2 text-sm text-cyan-400 hover:underline"
                                         >
                                             + Ajouter une ligne de poses
                                         </button>
@@ -528,7 +528,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                             list="location-list"
                                             value={image.location ?? ""}
                                             onChange={(e) => updateImageProp("location", e.target.value)}
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                         <datalist id="location-list">
                                             {suggestions.location.map((item) => (
@@ -553,7 +553,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                                     e.target.value === "" ? "" : Number(e.target.value)
                                                 )
                                             }
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                     <div>
@@ -573,7 +573,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                                     e.target.value === "" ? "" : Number(e.target.value)
                                                 )
                                             }
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                     <div>
@@ -593,7 +593,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                                     e.target.value === "" ? "" : Number(e.target.value)
                                                 )
                                             }
-                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2"
+                                            className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                     </div>
                                 </div>
@@ -605,7 +605,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                 <button
                     type="submit"
                     disabled={saving}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-600 px-6 py-3 font-medium text-white transition hover:bg-cyan-500 disabled:opacity-50"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-600 px-6 py-3.5 font-medium text-white transition hover:bg-cyan-500 disabled:opacity-50"
                 >
                     <Save className="h-4 w-4" />
                     {saving ? "Enregistrement..." : "Enregistrer les modifications"}
@@ -614,7 +614,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                     type="button"
                     onClick={handleDelete}
                     disabled={saving}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-500/40 bg-transparent px-6 py-3 font-medium text-red-400 transition hover:bg-red-500/20 disabled:opacity-50"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-500/40 bg-transparent px-6 py-3.5 font-medium text-red-400 transition hover:bg-red-500/20 disabled:opacity-50"
                 >
                     <Trash2 className="h-4 w-4" />
                     Supprimer cette image

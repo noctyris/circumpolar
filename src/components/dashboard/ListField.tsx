@@ -70,13 +70,13 @@ export default function ListField({
           }}
           placeholder={placeholder ?? "Ajouter une valeur"}
           aria-label={label}
-          className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-800 p-2"
+          className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
         />
         <button
           type="button"
           onClick={addDraft}
           disabled={!draft.trim()}
-          className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-800 px-3 text-sm text-slate-200 transition hover:bg-slate-700 disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm text-slate-200 transition hover:bg-slate-700 disabled:opacity-40"
         >
           <Plus className="h-4 w-4" />
           Ajouter

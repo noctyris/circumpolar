@@ -30,7 +30,7 @@ export default function LoginPage() {
                 required
                 minLength={6}
                 autoComplete="current-password"
-                className="block w-full rounded-md bg-white/5 px-3 py-1.5 text-base text-white outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-500 focus:outline-2 focus:-outline-offset-2 focus:outline-white/50 sm:text-sm/6"
+                className="block w-full rounded-md bg-white/5 px-3 py-2.5 text-base text-white outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-500 focus:outline-2 focus:-outline-offset-2 focus:outline-white/50 sm:text-sm/6"
               />
             </div>
           </div>
@@ -40,7 +40,7 @@ export default function LoginPage() {
               type="submit"
               disabled={isPending}
               aria-busy={isPending}
-              className="flex w-full justify-center rounded-md bg-cyan-600 px-3 py-1.5 text-sm/6 font-semibold text-white transition hover:bg-cyan-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full justify-center rounded-md bg-cyan-600 px-3 py-2.5 text-sm/6 font-semibold text-white transition hover:bg-cyan-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isPending ? "Connexion…" : "Connexion"}
             </button>
