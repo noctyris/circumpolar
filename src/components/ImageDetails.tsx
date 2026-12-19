@@ -129,7 +129,7 @@ export default function ImageDetails({
   const hasSky = image.location || image.bortle_class != null || image.ra != null || image.dec != null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-accent-light">

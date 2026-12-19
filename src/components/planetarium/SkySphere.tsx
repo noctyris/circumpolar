@@ -531,7 +531,7 @@ export default function SkySphere({
 
   return (
     <div className="space-y-3">
-      <div className="relative h-[min(68vh,620px)] min-h-[330px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#05050a]">
+      <div className="relative h-[min(58vh,620px)] min-h-[300px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#05050a] sm:h-[min(68vh,620px)]">
         <canvas
           ref={canvasRef}
           tabIndex={0}
@@ -547,18 +547,18 @@ export default function SkySphere({
           onContextMenu={(event) => event.preventDefault()}
         />
 
-        <div className="pointer-events-none absolute left-3 top-3 rounded-full border border-white/10 bg-black/50 px-2.5 py-1 font-mono text-[9px] uppercase tracking-widest text-indigo-100/65 backdrop-blur">
+        <div className="pointer-events-none absolute left-2 top-2 rounded-full border border-white/10 bg-black/50 px-2.5 py-1 font-mono text-[9px] uppercase tracking-widest text-indigo-100/65 backdrop-blur sm:left-3 sm:top-3">
           RA {formatRaHours(view.ra)} · Dec {formatDecDegrees(view.dec)}
         </div>
 
-        <div className="absolute right-3 top-3 flex flex-col gap-1.5">
+        <div className="absolute right-2 top-2 flex flex-col gap-1.5 sm:right-3 sm:top-3">
           <button
             type="button"
             onClick={() => zoomBy(0.35)}
             disabled={view.zoom >= MAX_ZOOM}
             aria-label={dictionary.zoomIn}
             title={dictionary.zoomIn}
-            className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/55 text-white/75 backdrop-blur transition hover:bg-white/10 hover:text-white disabled:opacity-35"
+            className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/55 sm:h-9 sm:w-9 text-white/75 backdrop-blur transition hover:bg-white/10 hover:text-white disabled:opacity-35"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -568,7 +568,7 @@ export default function SkySphere({
             disabled={view.zoom <= MIN_ZOOM}
             aria-label={dictionary.zoomOut}
             title={dictionary.zoomOut}
-            className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/55 text-white/75 backdrop-blur transition hover:bg-white/10 hover:text-white disabled:opacity-35"
+            className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/55 sm:h-9 sm:w-9 text-white/75 backdrop-blur transition hover:bg-white/10 hover:text-white disabled:opacity-35"
           >
             <Minus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -577,7 +577,7 @@ export default function SkySphere({
             onClick={resetView}
             aria-label={dictionary.resetView}
             title={dictionary.resetView}
-            className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/55 text-white/75 backdrop-blur transition hover:bg-white/10 hover:text-white"
+            className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/55 sm:h-9 sm:w-9 text-white/75 backdrop-blur transition hover:bg-white/10 hover:text-white"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -599,7 +599,7 @@ export default function SkySphere({
         )}
       </div>
 
-      <p className="text-center font-mono text-[10px] uppercase tracking-widest text-white/45">
+      <p className="px-2 text-center font-mono text-[10px] uppercase tracking-widest text-white/45">
         {dictionary.dragHint}
       </p>
     </div>

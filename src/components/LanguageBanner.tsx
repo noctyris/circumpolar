@@ -60,7 +60,7 @@ export default function LanguageBanner() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pt-4">
+    <div className="mx-auto w-full max-w-7xl px-4 pt-3 sm:pt-4">
       <div
         role="region"
         aria-label={dictionary.text}
@@ -71,7 +71,7 @@ export default function LanguageBanner() {
         <Link
           href={href}
           hrefLang="en"
-          className="rounded-full bg-white px-3.5 py-1.5 font-subtitle text-[10px] uppercase tracking-widest text-black transition hover:bg-indigo-100"
+          className="rounded-full bg-white px-4 py-2 font-subtitle text-[10px] uppercase tracking-widest text-black transition hover:bg-indigo-100 sm:px-3.5 sm:py-1.5"
         >
           {dictionary.action}
         </Link>
@@ -79,7 +79,7 @@ export default function LanguageBanner() {
           type="button"
           onClick={dismiss}
           aria-label={dictionary.dismiss}
-          className="rounded-full p-1.5 text-indigo-100/60 transition hover:bg-white/10 hover:text-white"
+          className="rounded-full p-2 text-indigo-100/60 transition hover:bg-white/10 hover:text-white"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

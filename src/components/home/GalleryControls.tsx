@@ -22,7 +22,7 @@ import {
 import { getDictionary, type Locale } from "@/lib/i18n";
 
 const selectClass =
-  "w-full cursor-pointer appearance-none bg-transparent pr-5 font-body text-xs text-white/80 outline-none [color-scheme:dark] sm:w-auto";
+  "w-full cursor-pointer appearance-none bg-transparent pr-5 font-body text-sm text-white/80 outline-none [color-scheme:dark] sm:w-auto sm:text-xs";
 
 const controlBase = "rounded-xl border border-white/10 bg-white/[0.04] transition";
 
@@ -78,7 +78,7 @@ export default function GalleryControls({
       : `${sortLabel} · ${groupLabel}`;
 
   return (
-    <div aria-busy={pending} className="sticky top-2 z-30 space-y-2">
+    <div aria-busy={pending} className="sticky top-1 z-30 space-y-2 sm:top-2">
       <button
         type="button"
         onClick={() => setFiltersOpen((open) => !open)}
@@ -126,7 +126,7 @@ export default function GalleryControls({
             <span aria-hidden="true" className="hidden h-5 w-px shrink-0 bg-white/10 sm:block" />
 
             <label
-              className={`${controlBase} flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5 hover:border-indigo-400/25 focus-within:border-indigo-400/50 focus-within:bg-indigo-500/[0.06] sm:flex-none`}
+              className={`${controlBase} flex min-w-0 flex-1 items-center gap-2 px-3 py-2 hover:border-indigo-400/25 sm:py-1.5 focus-within:border-indigo-400/50 focus-within:bg-indigo-500/[0.06] sm:flex-none`}
             >
               <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-indigo-300" aria-hidden="true" />
               <span className="shrink-0 font-mono text-[9px] uppercase tracking-widest text-indigo-200/60">
@@ -166,7 +166,7 @@ export default function GalleryControls({
                   onClick={() => update("order", "desc")}
                   aria-pressed={order === "desc"}
                   aria-label={dictionary.controls.sortDescending}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 font-body text-[11px] transition ${
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 font-body text-[11px] transition sm:px-2 sm:py-1 ${
                     order === "desc"
                       ? "bg-cyan-400/15 text-cyan-100 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.2)]"
                       : "text-white/55 hover:bg-white/[0.04] hover:text-white/80"
@@ -181,7 +181,7 @@ export default function GalleryControls({
                   onClick={() => update("order", "asc")}
                   aria-pressed={order === "asc"}
                   aria-label={dictionary.controls.sortAscending}
-                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 font-body text-[11px] transition ${
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 font-body text-[11px] transition sm:px-2 sm:py-1 ${
                     order === "asc"
                       ? "bg-cyan-400/15 text-cyan-100 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.2)]"
                       : "text-white/55 hover:bg-white/[0.04] hover:text-white/80"
@@ -195,7 +195,7 @@ export default function GalleryControls({
             </div>
 
             <label
-              className={`${controlBase} flex min-w-0 flex-1 items-center gap-2 px-3 py-1.5 hover:border-fuchsia-400/25 focus-within:border-fuchsia-400/50 focus-within:bg-fuchsia-500/[0.06] sm:flex-none`}
+              className={`${controlBase} flex min-w-0 flex-1 items-center gap-2 px-3 py-2 hover:border-fuchsia-400/25 sm:py-1.5 focus-within:border-fuchsia-400/50 focus-within:bg-fuchsia-500/[0.06] sm:flex-none`}
             >
               <Layers3 className="h-3.5 w-3.5 shrink-0 text-fuchsia-300" aria-hidden="true" />
               <span className="shrink-0 font-mono text-[9px] uppercase tracking-widest text-fuchsia-200/60">

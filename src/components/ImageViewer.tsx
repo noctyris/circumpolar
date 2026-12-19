@@ -18,7 +18,7 @@ const MAX_SCALE = 4;
 const ZOOM_WIDTH = "3000";
 
 const zoomButton =
-  "rounded-full border border-white/10 bg-white/5 p-2.5 text-white/70 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30";
+  "rounded-full border border-white/10 bg-white/5 p-3 text-white/70 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 sm:p-2.5";
 
 type View = { scale: number; x: number; y: number };
 type FocalPoint = { clientX: number; clientY: number };
@@ -294,7 +294,7 @@ export default function ImageViewer({
             aria-label={`${dictionary.enlarge} ${title}`}
             className="absolute inset-0 z-20 cursor-zoom-in"
           />
-          <span className="pointer-events-none absolute right-3 top-3 z-30 flex items-center gap-1.5 rounded-full border border-white/10 bg-black/60 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-white/70 backdrop-blur">
+          <span className="pointer-events-none absolute bottom-3 right-3 z-30 flex items-center gap-1.5 rounded-full border border-white/10 bg-black/60 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-white/70 backdrop-blur">
             <Maximize2 className="h-3 w-3" />
             {dictionary.zoomBadge}
           </span>
@@ -311,7 +311,7 @@ export default function ImageViewer({
                 type="button"
                 onClick={() => setAnnotated(false)}
                 aria-pressed={!annotated}
-                className={`rounded-full px-3 py-1.5 font-subtitle text-[10px] uppercase tracking-widest transition ${annotated ? "text-white/65 hover:text-white" : "bg-white text-black"}`}
+                className={`rounded-full px-3.5 py-2 font-subtitle text-[10px] uppercase tracking-widest transition sm:py-1.5 ${annotated ? "text-white/65 hover:text-white" : "bg-white text-black"}`}
               >
                 {dictionary.image}
               </button>
@@ -319,7 +319,7 @@ export default function ImageViewer({
                 type="button"
                 onClick={() => setAnnotated(true)}
                 aria-pressed={annotated}
-                className={`rounded-full px-3 py-1.5 font-subtitle text-[10px] uppercase tracking-widest transition ${annotated ? "bg-white text-black" : "text-white/65 hover:text-white"}`}
+                className={`rounded-full px-3.5 py-2 font-subtitle text-[10px] uppercase tracking-widest transition sm:py-1.5 ${annotated ? "bg-white text-black" : "text-white/65 hover:text-white"}`}
               >
                 {dictionary.annotated}
               </button>
