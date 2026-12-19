@@ -345,14 +345,9 @@ export default function SkyMosaic({
       ctx.translate(sx, sy);
       ctx.rotate(angle);
 
-      ctx.shadowColor = hoveredNow ? "rgba(103, 232, 249, 0.75)" : "rgba(0, 0, 0, 0.8)";
-      ctx.shadowBlur = hoveredNow ? 24 : 12;
-      ctx.shadowOffsetY = hoveredNow ? 0 : 4;
+      // Pas de cadre ni d'ombre au repos : seuls les contenus des images se touchent.
       ctx.fillStyle = "#070711";
       ctx.fillRect(-drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
-      ctx.shadowColor = "transparent";
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetY = 0;
 
       if (loaded) {
         ctx.drawImage(
@@ -385,16 +380,20 @@ export default function SkyMosaic({
         );
       }
 
-      ctx.lineWidth = hoveredNow ? 2 : 1;
-      ctx.strokeStyle = hoveredNow
-        ? "rgba(165, 180, 252, 0.95)"
-        : "rgba(165, 180, 252, 0.32)";
-      ctx.strokeRect(
-        -drawWidth / 2 + 0.5,
-        -drawHeight / 2 + 0.5,
-        Math.max(1, drawWidth - 1),
-        Math.max(1, drawHeight - 1)
-      );
+      if (hoveredNow) {
+        ctx.shadowColor = "rgba(103, 232, 249, 0.85)";
+        ctx.shadowBlur = 22;
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "rgba(165, 180, 252, 0.85)";
+        ctx.strokeRect(
+          -drawWidth / 2 + 0.75,
+          -drawHeight / 2 + 0.75,
+          Math.max(1, drawWidth - 1.5),
+          Math.max(1, drawHeight - 1.5)
+        );
+        ctx.shadowColor = "transparent";
+        ctx.shadowBlur = 0;
+      }
       ctx.restore();
 
       if (hoveredNow || Math.max(drawWidth, drawHeight) >= 64) {
