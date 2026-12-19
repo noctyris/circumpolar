@@ -66,13 +66,10 @@ export default function AboutPage() {
           </h1>
 
           <p className="max-w-2xl font-body text-base leading-relaxed text-white/60 sm:text-lg">
-            Je fais des photos du ciel depuis le Morbihan. Surtout du ciel profond, mais ça m’arrive aussi de
-            viser la Lune, le Soleil ou les planètes.
+            Galerie personnelle d'images du ciel nocture.
           </p>
 
           <p className="max-w-2xl font-body text-sm leading-relaxed text-white/60 sm:text-base">
-            Ici, je range les images avec les infos de la nuit. Le ciel est pas trop mauvais par ici,
-            Bortle 4 environ, donc y a déjà de quoi faire.
           </p>
 
           <div className="flex flex-wrap gap-2 pt-1">
@@ -100,13 +97,10 @@ export default function AboutPage() {
             </h2>
             <div className="space-y-4 font-body text-sm leading-relaxed text-white/60 sm:text-base">
               <p>
-                J’ai créé Circumpolar parce que mes images restaient tout le temps sur le disque dur. Et quand je
-                les rouvre des mois après, je me souviens pas toujours du temps de pose, du filtre ou du ciel
-                qu’il y avait.
+                Tant qu'à photographier le ciel, autant en faire profiter tout le monde.
               </p>
               <p>
-                Du coup, chaque fiche garde les infos de la prise de vue avec l’image, et la version annotée
-                quand j’en ai une. Ça me fait un portfolio et un carnet d’observation en même temps.
+                En plus de ça, ce site mêle l'utile à l'agréable en faisant un portfolio.
               </p>
             </div>
           </section>
@@ -119,15 +113,15 @@ export default function AboutPage() {
               {[
                 {
                   title: "Sur le terrain",
-                  text: "Je prépare la cible, je soigne la mise en station et j’empile les poses jusqu’à avoir assez de signal.",
+                  text: "Alignement et prises de multiples photos pour éliminer le bruit de lecture en ayant assez de signal pour étirer les images",
                 },
                 {
                   title: "Au traitement",
-                  text: "Siril pour le ciel profond, AutoStakkert! et Registax pour la Lune, le Soleil et les planètes, puis GIMP pour les finitions.",
+                  text: "Siril pour le ciel profond, AutoStakkert! et Registax pour la Lune, le Soleil et les planètes, puis GIMP pour les finitions",
                 },
                 {
                   title: "Les notes",
-                  text: "Je note le matériel, les filtres et les conditions. Comme ça, chaque image garde le contexte de sa nuit.",
+                  text: "Matrériel, filtres, poses, conditions...",
                 },
               ].map((step, index) => (
                 <div key={step.title} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
