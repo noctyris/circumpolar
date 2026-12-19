@@ -1,17 +1,26 @@
 import type { ReactNode } from "react";
 import { Picture, filter_t, formatDuration } from "@/types";
+import { categoryLabel, getDictionary, type Locale } from "@/lib/i18n";
 
-const dateFormat = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "Europe/Paris",
-});
+const dateFormats: Record<Locale, Intl.DateTimeFormat> = {
+  fr: new Intl.DateTimeFormat("fr-FR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Paris",
+  }),
+  en: new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Paris",
+  }),
+};
 
-function formatDate(value?: string | null) {
+function formatDate(value: string | null | undefined, locale: Locale) {
   if (!value) return null;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : dateFormat.format(date);
+  return Number.isNaN(date.getTime()) ? null : dateFormats[locale].format(date);
 }
 
 function formatRa(ra: number) {
@@ -101,10 +110,13 @@ function Section({
 export default function ImageDetails({
   image,
   headingLevel = "h1",
+  locale = "fr",
 }: {
   image: Picture;
   headingLevel?: "h1" | "h2";
+  locale?: Locale;
 }) {
+  const dictionary = getDictionary(locale).details;
   const Title = headingLevel;
   const sectionLevel = headingLevel === "h1" ? "h2" : "h3";
   const captures = (image.capture_data ?? []).filter(
@@ -112,8 +124,8 @@ export default function ImageDetails({
   );
   const integration = totalExposure(captures);
   const softwares = Array.from(new Set(image.processing_software ?? []));
-  const captureDate = formatDate(image.capture_date);
-  const uploadDate = formatDate(image.upload_date);
+  const captureDate = formatDate(image.capture_date, locale);
+  const uploadDate = formatDate(image.upload_date, locale);
   const hasSky = image.location || image.bortle_class != null || image.ra != null || image.dec != null;
 
   return (
@@ -121,11 +133,11 @@ export default function ImageDetails({
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-accent-light">
-            {image.target_category}
+            {categoryLabel(image.target_category, locale)}
           </span>
           {integration > 0 && (
             <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.15em] text-white/65">
-              {formatDuration(integration)}
+              {formatDuration(integration, locale)}
             </span>
           )}
         </div>
@@ -142,7 +154,7 @@ export default function ImageDetails({
       </header>
 
       {(captures.length > 0 || image.focal_length != null || image.f_number != null) && (
-        <Section title="Acquisition" level={sectionLevel}>
+        <Section title={dictionary.acquisition} level={sectionLevel}>
           {captures.length > 0 && (
             <ul className="space-y-2">
               {captures.map((row, index) => (
@@ -152,7 +164,7 @@ export default function ImageDetails({
                 >
                   <span className="font-body text-sm text-white/80">{row.filter}</span>
                   <span className="font-mono text-xs text-white/65">
-                    {row.count} × {formatDuration(row.exposure)}
+                    {row.count} × {formatDuration(row.exposure, locale)}
                   </span>
                 </li>
               ))}
@@ -160,26 +172,30 @@ export default function ImageDetails({
           )}
 
           <dl className="grid grid-cols-2 gap-4">
-            {integration > 0 && <Detail label="Temps total" value={formatDuration(integration)} />}
-            {image.focal_length != null && (
-              <Detail label="Focale" value={`${image.focal_length} mm`} />
+            {integration > 0 && (
+              <Detail label={dictionary.totalTime} value={formatDuration(integration, locale)} />
             )}
-            {image.f_number != null && <Detail label="Ouverture" value={`f/${image.f_number}`} />}
+            {image.focal_length != null && (
+              <Detail label={dictionary.focalLength} value={`${image.focal_length} mm`} />
+            )}
+            {image.f_number != null && (
+              <Detail label={dictionary.aperture} value={`f/${image.f_number}`} />
+            )}
           </dl>
         </Section>
       )}
 
-      <Section title="Équipement" level={sectionLevel}>
+      <Section title={dictionary.equipment} level={sectionLevel}>
         <dl className="grid grid-cols-1 gap-4">
-          <Detail label="Optique" value={image.optics} mono={false} />
-          <Detail label="Caméra" value={image.camera} mono={false} />
-          <Detail label="Monture" value={image.mount} mono={false} />
-          <ListDetail label="Accessoires" items={image.accessories} />
+          <Detail label={dictionary.optics} value={image.optics} mono={false} />
+          <Detail label={dictionary.camera} value={image.camera} mono={false} />
+          <Detail label={dictionary.mount} value={image.mount} mono={false} />
+          <ListDetail label={dictionary.accessories} items={image.accessories} />
         </dl>
       </Section>
 
       {softwares.length > 0 && (
-        <Section title="Traitement" level={sectionLevel}>
+        <Section title={dictionary.processing} level={sectionLevel}>
           <div className="flex flex-wrap gap-2">
             {softwares.map((software) => (
               <span
@@ -194,19 +210,25 @@ export default function ImageDetails({
       )}
 
       {hasSky && (
-        <Section title="Localisation & ciel" level={sectionLevel}>
+        <Section title={dictionary.sky} level={sectionLevel}>
           <dl className="grid grid-cols-1 gap-4">
-            <Detail label="Lieu" value={image.location} mono={false} />
-            <Detail label="Classe de Bortle" value={image.bortle_class} />
-            {image.ra != null && <Detail label="Ascension droite" value={formatRa(image.ra)} />}
-            {image.dec != null && <Detail label="Déclinaison" value={formatDec(image.dec)} />}
+            <Detail label={dictionary.location} value={image.location} mono={false} />
+            <Detail label={dictionary.bortle} value={image.bortle_class} />
+            {image.ra != null && <Detail label={dictionary.ra} value={formatRa(image.ra)} />}
+            {image.dec != null && <Detail label={dictionary.dec} value={formatDec(image.dec)} />}
           </dl>
         </Section>
       )}
 
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-4 font-mono text-[10px] uppercase tracking-widest text-white/55">
-        <span>Réf. #{image.id}</span>
-        {uploadDate && <span>Publiée le {uploadDate}</span>}
+        <span>
+          {dictionary.ref} #{image.id}
+        </span>
+        {uploadDate && (
+          <span>
+            {dictionary.published} {uploadDate}
+          </span>
+        )}
       </footer>
     </div>
   );

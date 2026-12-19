@@ -1,3 +1,5 @@
+import { getDictionary, type Locale } from "@/lib/i18n";
+
 function GalleryCard() {
   return (
     <div className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
@@ -10,10 +12,12 @@ function GalleryCard() {
   );
 }
 
-export function GallerySkeleton() {
+export function GallerySkeleton({ locale = "fr" }: { locale?: Locale }) {
+  const dictionary = getDictionary(locale);
+
   return (
     <div role="status" aria-live="polite">
-      <span className="sr-only">Chargement de la galerie…</span>
+      <span className="sr-only">{dictionary.home.loadingGallery}</span>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }, (_, index) => (
           <GalleryCard key={index} />
@@ -23,10 +27,12 @@ export function GallerySkeleton() {
   );
 }
 
-export function ImagePageSkeleton() {
+export function ImagePageSkeleton({ locale = "fr" }: { locale?: Locale }) {
+  const dictionary = getDictionary(locale);
+
   return (
     <article className="w-full pb-6" role="status" aria-live="polite">
-      <span className="sr-only">Chargement de la photo…</span>
+      <span className="sr-only">{dictionary.home.loadingPhoto}</span>
       <div className="h-9 w-24 animate-pulse rounded-full bg-white/5" />
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="aspect-[4/3] animate-pulse rounded-xl border border-white/10 bg-white/[0.03]" />
@@ -45,10 +51,12 @@ export function ImagePageSkeleton() {
   );
 }
 
-export function ImageModalSkeleton() {
+export function ImageModalSkeleton({ locale = "fr" }: { locale?: Locale }) {
+  const dictionary = getDictionary(locale);
+
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black/80 backdrop-blur-md md:flex-row" role="status" aria-live="polite">
-      <span className="sr-only">Chargement de la photo…</span>
+      <span className="sr-only">{dictionary.home.loadingPhoto}</span>
       <div className="flex h-[48dvh] items-center justify-center p-4 md:h-full md:flex-1 md:p-10">
         <div className="aspect-[4/3] w-full max-w-4xl animate-pulse rounded-xl border border-white/10 bg-white/[0.05]" />
       </div>

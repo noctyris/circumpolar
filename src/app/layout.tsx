@@ -5,8 +5,10 @@ import SiteNav from "@/components/SiteNav";
 import { Syncopate, Sora, Geist } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { auth } from "@root/auth";
-import { siteDescription, siteName, siteUrl } from "@/lib/site";
+import { siteName, siteUrl, siteDescriptionFor } from "@/lib/site";
+import { splitLocalePath } from "@/lib/i18n";
 import "./globals.css";
 
 const syncopate = Syncopate({
@@ -25,13 +27,15 @@ const geist = Geist({
   variable: "--font-geist",
 });
 
+const description = siteDescriptionFor("fr");
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     default: siteName,
     template: `%s — ${siteName}`,
   },
-  description: siteDescription,
+  description,
   alternates: {
     types: {
       "application/rss+xml": "/rss.xml",
@@ -43,13 +47,13 @@ export const metadata: Metadata = {
     locale: "fr_FR",
     url: siteUrl,
     title: siteName,
-    description: siteDescription,
+    description,
     images: [{ url: "/circumpolar-mark.png", width: 512, height: 512, alt: siteName }],
   },
   twitter: {
     card: "summary_large_image",
     title: siteName,
-    description: siteDescription,
+    description,
     images: ["/circumpolar-mark.png"],
   },
 };
@@ -66,16 +70,18 @@ export default async function RootLayout({
   children: React.ReactNode;
   modal: React.ReactNode;
 }>) {
-  const session = await auth();
+  const [session, requestHeaders] = await Promise.all([auth(), headers()]);
+  const pathname = requestHeaders.get("x-pathname") ?? "/";
+  const { locale } = splitLocalePath(pathname);
 
   return (
-    <html lang="fr" className={`${syncopate.variable} ${sora.variable} ${geist.variable} dark`}>
+    <html lang={locale} className={`${syncopate.variable} ${sora.variable} ${geist.variable} dark`}>
       <body className="font-body antialiased text-white min-h-screen flex flex-col">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-indigo-500 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
         >
-          Aller au contenu
+          {locale === "fr" ? "Aller au contenu" : "Skip to content"}
         </a>
         <SessionProvider session={session}>
           {modal}

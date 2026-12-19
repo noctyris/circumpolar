@@ -9,11 +9,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const pictureEntries: MetadataRoute.Sitemap = pictures.map((picture) => {
     const date = picture.upload_date ? new Date(picture.upload_date) : new Date();
+    const lastModified = Number.isNaN(date.getTime()) ? new Date() : date;
     return {
       url: absoluteUrl(`/image/${picture.id}`),
-      lastModified: Number.isNaN(date.getTime()) ? new Date() : date,
+      lastModified,
       changeFrequency: "monthly",
       priority: 0.8,
+    };
+  });
+
+  const englishPictureEntries: MetadataRoute.Sitemap = pictures.map((picture) => {
+    const date = picture.upload_date ? new Date(picture.upload_date) : new Date();
+    const lastModified = Number.isNaN(date.getTime()) ? new Date() : date;
+    return {
+      url: absoluteUrl(`/en/image/${picture.id}`),
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.6,
     };
   });
 
@@ -30,6 +42,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.5,
     },
+    {
+      url: absoluteUrl("/en"),
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: absoluteUrl("/en/about"),
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
     ...pictureEntries,
+    ...englishPictureEntries,
   ];
 }

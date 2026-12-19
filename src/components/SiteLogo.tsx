@@ -1,9 +1,20 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { getDictionary, localePath, splitLocalePath } from "@/lib/i18n";
 
 export default function SiteLogo() {
+  const pathname = usePathname();
+  const { locale } = splitLocalePath(pathname);
+
   return (
-    <Link href="/" aria-label="Circumpolar — retour à la galerie" className="inline-flex items-end">
+    <Link
+      href={localePath(locale, "/")}
+      aria-label={getDictionary(locale).logo}
+      className="inline-flex items-end"
+    >
       <span>Circump</span>
       <Image
         src="/circumpolar-mark.png"

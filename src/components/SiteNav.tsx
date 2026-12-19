@@ -2,27 +2,39 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Languages } from "lucide-react";
+import { useEffect } from "react";
+import { getDictionary, localePath, splitLocalePath } from "@/lib/i18n";
 
 const links = [
-  { href: "/", label: "Galerie", desktopOnly: true },
-  { href: "/about", label: "À propos", desktopOnly: false },
+  { href: "/", label: "gallery", desktopOnly: true },
+  { href: "/about", label: "about", desktopOnly: false },
 ] as const;
 
 export default function SiteNav() {
   const pathname = usePathname();
+  const { locale, path } = splitLocalePath(pathname);
+  const dictionary = getDictionary(locale);
+  const targetLocale = locale === "fr" ? "en" : "fr";
+  const languageHref = localePath(targetLocale, path === "/" ? "/" : path);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   return (
-    <nav aria-label="Navigation principale" className="flex items-center gap-1">
+    <nav aria-label={dictionary.nav.main} className="flex items-center gap-1">
       {links.map((link) => {
+        const href = localePath(locale, link.href);
         const active =
           link.href === "/"
-            ? pathname === "/" || pathname.startsWith("/image/")
-            : pathname === link.href || pathname.startsWith(`${link.href}/`);
+            ? path === "/" || path.startsWith("/image/")
+            : path === link.href || path.startsWith(`${link.href}/`);
 
         return (
           <Link
             key={link.href}
-            href={link.href}
+            href={href}
             aria-current={active ? "page" : undefined}
             className={`${
               link.desktopOnly ? "hidden sm:inline-flex" : "inline-flex"
@@ -38,10 +50,20 @@ export default function SiteNav() {
                 active ? "opacity-100" : "opacity-0"
               }`}
             />
-            {link.label}
+            {dictionary.nav[link.label]}
           </Link>
         );
       })}
+      <Link
+        href={languageHref}
+        aria-label={dictionary.nav.switchLanguage}
+        title={dictionary.nav.switchLanguage}
+        hrefLang={targetLocale}
+        className="inline-flex items-center gap-1 rounded-full px-2.5 py-2 font-subtitle text-[10px] uppercase tracking-widest text-white/60 transition hover:bg-white/5 hover:text-white"
+      >
+        <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+        {dictionary.nav.switchLanguageShort}
+      </Link>
     </nav>
   );
 }

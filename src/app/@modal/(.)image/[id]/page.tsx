@@ -1,18 +1,13 @@
 import { notFound } from "next/navigation";
-import { fetchSingleImage } from "@/app/lib/data";
 import ImageModalClient from "@/components/ImageModalClient";
-
-function parseId(raw: string): number | null {
-  const id = Number(raw);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
+import { fetchImageForPage, parseImageId } from "@/app/lib/image-page";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const id = parseId((await params).id);
+  const id = parseImageId((await params).id);
   if (id === null) notFound();
 
-  const [image] = await fetchSingleImage(id);
+  const image = await fetchImageForPage(id);
   if (!image) notFound();
 
-  return <ImageModalClient image={image} />;
+  return <ImageModalClient image={image} locale="fr" />;
 }

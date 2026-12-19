@@ -12,6 +12,7 @@ import { LoaderCircle, Maximize2, Minus, Plus, RotateCcw, X } from "lucide-react
 import ProtectedImage from "./ProtectedImage";
 import useBodyScrollLock from "./useBodyScrollLock";
 import { Picture } from "@/types";
+import { categoryLabel, getDictionary, type Locale } from "@/lib/i18n";
 
 const MAX_SCALE = 4;
 const ZOOM_WIDTH = "3000";
@@ -66,11 +67,14 @@ export default function ImageViewer({
   image,
   className,
   frameClassName,
+  locale = "fr",
 }: {
   image: Picture;
   className?: string;
   frameClassName?: string;
+  locale?: Locale;
 }) {
+  const dictionary = getDictionary(locale).viewer;
   const [annotated, setAnnotated] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -88,7 +92,7 @@ export default function ImageViewer({
 
   const src = annotated && image.annotated_publicid ? image.annotated_publicid : image.publicid;
   const title = image.title || image.target;
-  const alt = `${image.target}${image.title ? ` — ${image.title}` : ""} — ${image.target_category}${annotated ? " (annotée)" : ""}`;
+  const alt = `${image.target}${image.title ? ` — ${image.title}` : ""} — ${categoryLabel(image.target_category, locale)}${annotated ? dictionary.annotatedAlt : ""}`;
   const previewReady = loadedSrc === src;
   const previewFailed = failedSrc === src;
   const zoomReady = zoomLoadedSrc === src;
@@ -271,13 +275,13 @@ export default function ImageViewer({
             <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/[0.02]">
               {previewFailed ? (
                 <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">
-                  Image indisponible
+                  {dictionary.unavailable}
                 </p>
               ) : (
                 <>
                   <LoaderCircle className="h-6 w-6 animate-spin text-white/55" aria-hidden="true" />
                   <span className="sr-only" role="status">
-                    Chargement de l’image…
+                    {dictionary.loadingImage}
                   </span>
                 </>
               )}
@@ -287,12 +291,12 @@ export default function ImageViewer({
           <button
             type="button"
             onClick={() => setZoomed(true)}
-            aria-label={`Agrandir l'image ${title}`}
+            aria-label={`${dictionary.enlarge} ${title}`}
             className="absolute inset-0 z-20 cursor-zoom-in"
           />
           <span className="pointer-events-none absolute right-3 top-3 z-30 flex items-center gap-1.5 rounded-full border border-white/10 bg-black/60 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-widest text-white/70 backdrop-blur">
             <Maximize2 className="h-3 w-3" />
-            Zoom
+            {dictionary.zoomBadge}
           </span>
         </div>
 
@@ -300,7 +304,7 @@ export default function ImageViewer({
           {image.annotated_publicid ? (
             <div
               role="group"
-              aria-label="Version de l'image"
+              aria-label={dictionary.imageVersion}
               className="inline-flex rounded-full border border-white/10 bg-white/5 p-1"
             >
               <button
@@ -309,7 +313,7 @@ export default function ImageViewer({
                 aria-pressed={!annotated}
                 className={`rounded-full px-3 py-1.5 font-subtitle text-[10px] uppercase tracking-widest transition ${annotated ? "text-white/65 hover:text-white" : "bg-white text-black"}`}
               >
-                Image
+                {dictionary.image}
               </button>
               <button
                 type="button"
@@ -317,7 +321,7 @@ export default function ImageViewer({
                 aria-pressed={annotated}
                 className={`rounded-full px-3 py-1.5 font-subtitle text-[10px] uppercase tracking-widest transition ${annotated ? "bg-white text-black" : "text-white/65 hover:text-white"}`}
               >
-                Annotée
+                {dictionary.annotated}
               </button>
             </div>
           ) : (
@@ -325,8 +329,8 @@ export default function ImageViewer({
           )}
 
           <span className="font-mono text-[10px] uppercase tracking-widest text-white/60">
-            <span className="sm:hidden">Toucher pour agrandir</span>
-            <span className="hidden sm:inline">Cliquer pour agrandir</span>
+            <span className="sm:hidden">{dictionary.tapToEnlarge}</span>
+            <span className="hidden sm:inline">{dictionary.clickToEnlarge}</span>
           </span>
         </div>
       </div>
@@ -344,7 +348,7 @@ export default function ImageViewer({
             event.stopPropagation();
             closeZoom();
           }}
-          aria-label={`Image agrandie — ${title}`}
+          aria-label={`${dictionary.zoomedAria} — ${title}`}
           className="m-0 h-[100dvh] w-screen max-w-none overflow-hidden border-none bg-[#050505] p-0 text-white backdrop:bg-black/80"
         >
           <div className="flex h-full flex-col">
@@ -354,13 +358,13 @@ export default function ImageViewer({
                   {title}
                 </p>
                 <p className="truncate font-mono text-[10px] uppercase tracking-widest text-white/55">
-                  {annotated ? "Version annotée" : image.target}
+                  {annotated ? dictionary.annotatedVersion : image.target}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={closeZoom}
-                aria-label="Fermer le zoom"
+                aria-label={dictionary.closeZoom}
                 className="rounded-full p-2 text-white/60 transition hover:bg-white/10 hover:text-white"
               >
                 <X className="h-5 w-5" />
@@ -404,13 +408,13 @@ export default function ImageViewer({
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                   {zoomFailed ? (
                     <p className="font-mono text-[10px] uppercase tracking-widest text-white/60">
-                      Image indisponible
+                      {dictionary.unavailable}
                     </p>
                   ) : (
                     <>
                       <LoaderCircle className="h-7 w-7 animate-spin text-white/55" aria-hidden="true" />
                       <span className="sr-only" role="status">
-                        Chargement du zoom…
+                        {dictionary.loadingZoom}
                       </span>
                     </>
                   )}
@@ -423,7 +427,7 @@ export default function ImageViewer({
                 type="button"
                 onClick={() => changeScale(-0.5)}
                 disabled={view.scale <= 1}
-                aria-label="Dézoomer"
+                aria-label={dictionary.zoomOut}
                 className={zoomButton}
               >
                 <Minus className="h-4 w-4" />
@@ -438,7 +442,7 @@ export default function ImageViewer({
                 type="button"
                 onClick={() => changeScale(0.5)}
                 disabled={view.scale >= MAX_SCALE}
-                aria-label="Zoomer"
+                aria-label={dictionary.zoomIn}
                 className={zoomButton}
               >
                 <Plus className="h-4 w-4" />
@@ -447,13 +451,13 @@ export default function ImageViewer({
                 type="button"
                 onClick={resetView}
                 disabled={view.scale === 1}
-                aria-label="Réinitialiser le zoom"
+                aria-label={dictionary.resetZoom}
                 className={zoomButton}
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
               <span className="hidden font-mono text-[10px] uppercase tracking-widest text-white/55 sm:block">
-                Molette · pincement · double-clic · glisser
+                {dictionary.gestures}
               </span>
             </div>
           </div>

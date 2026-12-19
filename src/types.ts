@@ -27,7 +27,7 @@ export interface Picture {
   upload_date:          string;
 }
 
-export function formatDuration(seconds: number): string {
+export function formatDuration(seconds: number, locale: "fr" | "en" = "fr"): string {
   if (seconds < 1e-3) {
     const µs = Math.round(seconds * 1e6);
     return `${µs}µs`;
@@ -44,7 +44,7 @@ export function formatDuration(seconds: number): string {
 
   const parts = [];
   if (hrs) parts.push(`${hrs}h`);
-  if (mins) parts.push(`${mins}mn`);
+  if (mins) parts.push(`${mins}${locale === "en" ? "m" : "mn"}`);
   if (secs || (!hrs && !mins)) parts.push(`${secs}s`);
 
   return parts.join(" ");

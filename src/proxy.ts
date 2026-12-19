@@ -17,12 +17,32 @@ function isSecureRequest(req: NextRequest): boolean {
   return req.nextUrl.protocol === "https:";
 }
 
+function isProtectedPath(pathname: string): boolean {
+  return (
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
+    pathname === "/api" ||
+    pathname.startsWith("/api/")
+  );
+}
+
 export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
 
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-pathname", pathname);
+
+  const next = () => NextResponse.next({ request: { headers: requestHeaders } });
+
   // Les routes d'authentification doivent rester publiques, sinon plus de login.
   if (pathname.startsWith("/api/auth")) {
-    return NextResponse.next();
+    return next();
+  }
+
+  // Les pages publiques n'ont pas besoin de session ; on transmet seulement le
+  // chemin pour que le layout choisisse la langue du document.
+  if (!isProtectedPath(pathname)) {
+    return next();
   }
 
   const token = await getToken({
@@ -34,7 +54,7 @@ export async function proxy(req: NextRequest) {
   const isAuth = Boolean(token && token.id);
 
   if (isAuth) {
-    return NextResponse.next();
+    return next();
   }
 
   // Une API consommée en fetch doit répondre en JSON, pas par une redirection
@@ -49,5 +69,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/api/:path*"],
+  matcher: ["/((?!_next|favicon\\.ico|.*\\..*).*)"],
 };
