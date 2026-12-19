@@ -65,10 +65,6 @@ export default function AboutContent({ locale }: { locale: Locale }) {
             {dictionary.name}
           </h1>
 
-          <p className="max-w-2xl font-body text-base leading-relaxed text-white/60 sm:text-lg">
-            {dictionary.tagline}
-          </p>
-
           <div className="flex flex-wrap gap-2 pt-1">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest text-white/65">
               <Telescope className="h-3.5 w-3.5" />

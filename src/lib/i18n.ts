@@ -28,7 +28,6 @@ const fr = {
   home: {
     metaTitle: "Galerie",
     heading: "Galerie",
-    description: "Ciel profond, Lune, Soleil et planétaire, capturés depuis le Morbihan.",
     empty: "Aucune image pour le moment.",
     loadingGallery: "Chargement de la galerie…",
     loadingPhoto: "Chargement de la photo…",
@@ -140,7 +139,6 @@ const fr = {
     back: "Galerie",
     badge: "Astrophotographie amateur",
     name: "Noctyris",
-    tagline: "Galerie personnelle d'images du ciel nocturne.",
     chipOptics: "Newton 150/750",
     chipLocation: "Morbihan",
     chipSpecialty: "Ciel profond & planétaire",
@@ -192,7 +190,6 @@ const fr = {
     metaDescription:
       "Mosaïque des images personnelles : chaque photo est posée dans le ciel à sa position et à son échelle.",
     heading: "Planétarium",
-    description: "Chaque image placée dans le ciel selon ses coordonnées.",
     categoriesLabel: "Catégories affichées",
     placedOne: "image placée",
     placedMany: "images placées",
@@ -246,7 +243,6 @@ const en: Dictionary = {
   home: {
     metaTitle: "Gallery",
     heading: "Gallery",
-    description: "Deep-sky, Moon, Sun and planetary, captured from Morbihan, France.",
     empty: "No images yet.",
     loadingGallery: "Loading the gallery…",
     loadingPhoto: "Loading the photo…",
@@ -358,7 +354,6 @@ const en: Dictionary = {
     back: "Gallery",
     badge: "Amateur astrophotography",
     name: "Noctyris",
-    tagline: "A personal gallery of images of the night sky.",
     chipOptics: "Newton 150/750",
     chipLocation: "Morbihan",
     chipSpecialty: "Deep-sky & planetary",
@@ -409,7 +404,6 @@ const en: Dictionary = {
     metaDescription:
       "Mosaic of personal images: each photo sits in the sky at its position and scale.",
     heading: "Planetarium",
-    description: "Every image placed in the sky according to its coordinates.",
     categoriesLabel: "Displayed categories",
     placedOne: "image placed",
     placedMany: "images placed",

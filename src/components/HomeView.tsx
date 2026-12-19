@@ -81,7 +81,7 @@ export default async function HomeView({
 
   return (
     <div className="space-y-5">
-      <div className="space-y-2 pt-1">
+      <div className="pt-1">
         <h1 className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.28em] text-indigo-200/65">
           <span
             aria-hidden="true"
@@ -89,9 +89,6 @@ export default async function HomeView({
           />
           {dictionary.home.heading}
         </h1>
-        <p className="max-w-2xl font-body text-sm leading-relaxed text-white/65 sm:text-base">
-          {dictionary.home.description}
-        </p>
       </div>
 
       <GalleryControls sort={sort} order={order} group={group} locale={locale} />
