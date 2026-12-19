@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS pictures (
   ra numeric,
   dec numeric,
   sky_rotation numeric,
+  sky_mirrored boolean NOT NULL DEFAULT false,
   bortle_class numeric,
   location text,
   upload_date timestamptz NOT NULL DEFAULT now()

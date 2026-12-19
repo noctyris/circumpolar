@@ -44,6 +44,7 @@ export function normalizePictureLists(row: Record<string, unknown>): Picture {
     ra: toNumber(row.ra),
     dec: toNumber(row.dec),
     sky_rotation: toNumber(row.sky_rotation),
+    sky_mirrored: Boolean(row.sky_mirrored),
     bortle_class: toNumber(row.bortle_class),
   } as unknown as Picture;
 }

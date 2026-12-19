@@ -22,6 +22,7 @@ export interface Picture {
   ra?:                  number;
   dec?:                 number;
   sky_rotation?:        number;
+  sky_mirrored?:        boolean;
   bortle_class?:        number;
   location?:            string;
   target_category:      string;

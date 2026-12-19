@@ -59,6 +59,7 @@ export default function UploadPage() {
     const [ra, setRa] = useState<number | "">("");
     const [dec, setDec] = useState<number | "">("");
     const [skyRotation, setSkyRotation] = useState<number | "">("");
+    const [skyMirrored, setSkyMirrored] = useState(false);
     const [bortleClass, setBortleClass] = useState<number | "">("");
     const [location, setLocation] = useState("");
 
@@ -169,6 +170,7 @@ export default function UploadPage() {
             ra: ra !== "" ? Number(ra) : null,
             dec: dec !== "" ? Number(dec) : null,
             sky_rotation: skyRotation !== "" ? Number(skyRotation) : null,
+            sky_mirrored: skyMirrored,
             bortle_class: bortleClass !== "" ? Number(bortleClass) : null,
             location: location || null,
         };
@@ -555,7 +557,7 @@ export default function UploadPage() {
                                             type="number"
                                             min={-180}
                                             max={180}
-                                            step={1}
+                                            step="any"
                                             value={skyRotation}
                                             onChange={(e) =>
                                                 setSkyRotation(e.target.value === "" ? "" : Number(e.target.value))
@@ -563,8 +565,25 @@ export default function UploadPage() {
                                             className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                         <p className="mt-1 text-xs text-slate-500">
-                                            0 = nord en haut, valeur positive = sens horaire.
+                                            Rotation appliquée à l’image : 0 = nord en haut, valeur positive = sens horaire.
                                         </p>
+                                    </div>
+                                    <div className="lg:col-span-2">
+                                        <label htmlFor="photo-mirrored" className="flex items-start gap-2.5">
+                                            <input
+                                                id="photo-mirrored"
+                                                type="checkbox"
+                                                checked={skyMirrored}
+                                                onChange={(e) => setSkyMirrored(e.target.checked)}
+                                                className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-800 accent-cyan-500"
+                                            />
+                                            <span>
+                                                <span className="block text-sm font-medium">Image en miroir est/ouest</span>
+                                                <span className="mt-1 block text-xs text-slate-500">
+                                                    À cocher si l’image source est retournée horizontalement par rapport au ciel.
+                                                </span>
+                                            </span>
+                                        </label>
                                     </div>
                                 </div>
                             ),

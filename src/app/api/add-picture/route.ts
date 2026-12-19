@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
         ra,
         dec,
         sky_rotation,
+        sky_mirrored,
         bortle_class,
         location
       )
@@ -66,6 +67,7 @@ export async function POST(req: NextRequest) {
         ${data.ra ?? null},
         ${data.dec ?? null},
         ${data.sky_rotation ?? null},
+        ${data.sky_mirrored},
         ${data.bortle_class ?? null},
         ${data.location}
       )

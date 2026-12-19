@@ -21,8 +21,8 @@ const safePublicId = z
 const dateOnly = z
   .string()
   .trim()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide.")
   .refine((value) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const date = new Date(`${value}T00:00:00.000Z`);
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
   }, "Date invalide.");
@@ -64,6 +64,7 @@ export const pictureInputSchema = z.object({
   ra: optionalNumber(0, 360),
   dec: optionalNumber(-90, 90),
   sky_rotation: optionalNumber(-180, 180),
+  sky_mirrored: z.boolean().default(false),
   bortle_class: optionalNumber(1, 9),
   location: optionalText(160),
 });

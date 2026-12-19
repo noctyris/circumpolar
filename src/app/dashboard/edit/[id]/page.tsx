@@ -13,9 +13,9 @@ import ListField from "@/components/dashboard/ListField";
 
 type TabId = "general" | "equipment" | "acquisition" | "location";
 
-function toDateInput(value?: string | null): string {
+function toDateInput(value?: string | Date | null): string {
     if (!value) return "";
-    const date = new Date(value);
+    const date = value instanceof Date ? value : new Date(value);
     return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
 }
 
@@ -122,7 +122,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
             target_category: image.target_category,
             publicID: image.publicid,
             annotatedPublicID: image.annotated_publicid || null,
-            capture_date: image.capture_date,
+            capture_date: toDateInput(image.capture_date),
             optics: image.optics,
             camera: image.camera,
             mount: image.mount || null,
@@ -140,6 +140,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
             ra: typeof image.ra === "number" ? image.ra : null,
             dec: typeof image.dec === "number" ? image.dec : null,
             sky_rotation: typeof image.sky_rotation === "number" ? image.sky_rotation : null,
+            sky_mirrored: Boolean(image.sky_mirrored),
             bortle_class: typeof image.bortle_class === "number" ? image.bortle_class : null,
             location: image.location || null,
         };
@@ -615,7 +616,7 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                             type="number"
                                             min={-180}
                                             max={180}
-                                            step={1}
+                                            step="any"
                                             value={image.sky_rotation ?? ""}
                                             onChange={(e) =>
                                                 updateImageProp(
@@ -626,8 +627,25 @@ export default function ImagePage({ params }: { params: Promise<{ id: string }> 
                                             className="w-full rounded border border-slate-700 bg-slate-800 p-2.5 text-base"
                                         />
                                         <p className="mt-1 text-xs text-slate-500">
-                                            0 = nord en haut, valeur positive = sens horaire.
+                                            Rotation appliquée à l’image : 0 = nord en haut, valeur positive = sens horaire.
                                         </p>
+                                    </div>
+                                    <div className="lg:col-span-2">
+                                        <label htmlFor="edit-mirrored" className="flex items-start gap-2.5">
+                                            <input
+                                                id="edit-mirrored"
+                                                type="checkbox"
+                                                checked={Boolean(image.sky_mirrored)}
+                                                onChange={(e) => updateImageProp("sky_mirrored", e.target.checked)}
+                                                className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-800 accent-cyan-500"
+                                            />
+                                            <span>
+                                                <span className="block text-sm font-medium">Image en miroir est/ouest</span>
+                                                <span className="mt-1 block text-xs text-slate-500">
+                                                    À cocher si l’image source est retournée horizontalement par rapport au ciel.
+                                                </span>
+                                            </span>
+                                        </label>
                                     </div>
                                 </div>
                             ),
