@@ -56,6 +56,13 @@ export default function SiteNav() {
       })}
       <Link
         href={languageHref}
+        onClick={() => {
+          try {
+            window.localStorage.setItem("circumpolar-language-choice", targetLocale);
+          } catch {
+            // localStorage peut être indisponible.
+          }
+        }}
         aria-label={dictionary.nav.switchLanguage}
         title={dictionary.nav.switchLanguage}
         hrefLang={targetLocale}

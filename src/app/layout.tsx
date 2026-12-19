@@ -1,5 +1,6 @@
 import AdminAccessButton from "@/components/AdminAccessButton";
 import Footer from "@/components/Footer";
+import LanguageBanner from "@/components/LanguageBanner";
 import SiteLogo from "@/components/SiteLogo";
 import SiteNav from "@/components/SiteNav";
 import { Syncopate, Sora, Geist } from "next/font/google";
@@ -94,6 +95,7 @@ export default async function RootLayout({
               <AdminAccessButton isAuth={!!session} />
             </div>
           </header>
+          <LanguageBanner />
           <main id="main-content" className="max-w-7xl mx-auto p-4 flex-1 flex flex-col w-full">
             {children}
           </main>
