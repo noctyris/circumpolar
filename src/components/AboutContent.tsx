@@ -127,12 +127,14 @@ export default function AboutContent({ locale }: { locale: Locale }) {
                   {item}
                 </span>
               ))}
-              <Link
+              <a
                 href="https://instaslice-studio.vercel.app/"
-                className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[11px] text-white/65"
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[11px] text-white/65 transition hover:border-white/20 hover:text-white"
               >
                 Instaslice Studio
-              </Link>
+              </a>
             </div>
           </section>
         </div>
