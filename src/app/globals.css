@@ -86,6 +86,31 @@ body {
   }
 }
 
+.about-avatar-ring {
+  animation: about-orbit 22s linear infinite;
+}
+
+.about-avatar-image {
+  animation: about-float 7s ease-in-out infinite;
+}
+
+@keyframes about-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes about-float {
+  0%,
+  100% {
+    transform: translateY(-3px) scale(1);
+  }
+
+  50% {
+    transform: translateY(3px) scale(1.025);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

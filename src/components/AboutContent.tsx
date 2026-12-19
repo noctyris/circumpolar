@@ -27,14 +27,32 @@ export default function AboutContent({ locale }: { locale: Locale }) {
       </div>
 
       <header className="relative mt-4 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] p-6 sm:p-10">
-        <div className="pointer-events-none absolute -right-16 -top-20 hidden opacity-25 sm:block">
-          <Image
-            src="/circumpolar-mark.png"
-            alt=""
-            width={320}
-            height={320}
-            className="h-72 w-72 rounded-full object-contain"
-          />
+        <div className="pointer-events-none absolute -right-12 -top-14 opacity-35 sm:-right-16 sm:-top-20 sm:opacity-70">
+          <div className="relative h-48 w-48 sm:h-72 sm:w-72">
+            <div
+              aria-hidden="true"
+              className="about-avatar-ring absolute -inset-2 rounded-full bg-[conic-gradient(from_0deg,rgba(99,102,241,0),rgba(99,102,241,0.65),rgba(34,211,238,0.55),rgba(217,70,239,0.5),rgba(99,102,241,0))] opacity-60 blur-[3px]"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-1 rounded-full border border-white/10 bg-white/[0.03] shadow-[0_0_70px_-18px_rgba(99,102,241,0.8)]"
+            />
+            <Image
+              src="/circumpolar-mark.png"
+              alt=""
+              width={320}
+              height={320}
+              className="about-avatar-image relative h-full w-full rounded-full object-contain p-5"
+            />
+            <span
+              aria-hidden="true"
+              className="starfield-star starfield-star-white absolute right-6 top-5 h-2 w-2 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.9)]"
+            />
+            <span
+              aria-hidden="true"
+              className="starfield-star starfield-star-cyan absolute bottom-8 left-5 h-1.5 w-1.5 rounded-full bg-cyan-200 shadow-[0_0_10px_rgba(103,232,249,0.9)]"
+            />
+          </div>
         </div>
 
         <div className="relative max-w-3xl space-y-5">
