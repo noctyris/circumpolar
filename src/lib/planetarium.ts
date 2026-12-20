@@ -71,6 +71,31 @@ export function filterPlanetariumPictures(
   );
 }
 
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+export function filterPlanetariumBySearch(
+  pictures: PlanetariumPicture[],
+  query: string,
+  getCategoryLabel: (category: string) => string = (category) => category
+): PlanetariumPicture[] {
+  const needle = normalizeSearchText(query);
+  if (!needle) return pictures;
+
+  return pictures.filter((picture) =>
+    [
+      picture.title ?? "",
+      picture.target,
+      getCategoryLabel(picture.target_category),
+    ].some((value) => normalizeSearchText(value).includes(needle))
+  );
+}
+
 export function countPlanetariumCategories(
   pictures: Pick<Picture, "target_category">[]
 ): Record<string, number> {

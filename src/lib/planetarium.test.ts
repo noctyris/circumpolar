@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   countPlanetariumCategories,
+  filterPlanetariumBySearch,
   filterPlanetariumPictures,
   hasSkyCoordinates,
   normalizeRa,
@@ -75,6 +76,32 @@ describe("planetarium filtering", () => {
       1, 2,
     ]);
     expect(filterPlanetariumPictures(images, [])).toEqual([]);
+  });
+
+  it("filters positioned pictures by title, target or category, ignoring accents", () => {
+    const images = [
+      picture({
+        id: 1,
+        ra: 12,
+        dec: 40,
+        title: "Grande Nébuleuse d'Orion",
+        target: "M42",
+      }),
+      picture({
+        id: 2,
+        ra: 120,
+        dec: -20,
+        target: "Voie Lactée",
+        target_category: "Open Field",
+      }),
+    ];
+
+    const positioned = filterPlanetariumPictures(images, ["Ciel profond", "Open Field"]);
+    expect(filterPlanetariumBySearch(positioned, "nebuleuse").map((p) => p.id)).toEqual([1]);
+    expect(filterPlanetariumBySearch(positioned, "m42").map((p) => p.id)).toEqual([1]);
+    expect(filterPlanetariumBySearch(positioned, "open field").map((p) => p.id)).toEqual([2]);
+    expect(filterPlanetariumBySearch(positioned, "  ").map((p) => p.id)).toEqual([1, 2]);
+    expect(filterPlanetariumBySearch(positioned, "inconnu")).toEqual([]);
   });
 
   it("counts positioned pictures per category", () => {

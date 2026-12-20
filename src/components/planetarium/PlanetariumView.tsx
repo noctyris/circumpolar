@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { startTransition, useMemo } from "react";
-import { Sparkles } from "lucide-react";
+import { startTransition, useMemo, useState } from "react";
+import { Search, Sparkles } from "lucide-react";
 import ProtectedImage from "@/components/ProtectedImage";
 import SkyMosaic from "@/components/planetarium/SkyMosaic";
 import { categoryLabel, getDictionary, localePath, type Locale } from "@/lib/i18n";
 import {
   countPlanetariumCategories,
+  filterPlanetariumBySearch,
   filterPlanetariumPictures,
   parsePlanetariumCategories,
   serializePlanetariumCategories,
@@ -30,6 +31,7 @@ export default function PlanetariumView({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const dictionary = getDictionary(locale).planetarium;
+  const [query, setQuery] = useState("");
 
   const rawCategories = searchParams.get("categories");
   const categories = parsePlanetariumCategories(
@@ -39,7 +41,14 @@ export default function PlanetariumView({
     () => filterPlanetariumPictures(pictures, categories),
     [pictures, categories]
   );
-  const displayed = useMemo(() => dedupePlanetariumPictures(visible), [visible]);
+  const searched = useMemo(
+    () =>
+      filterPlanetariumBySearch(visible, query, (category) =>
+        categoryLabel(category, locale)
+      ),
+    [visible, query, locale]
+  );
+  const displayed = useMemo(() => dedupePlanetariumPictures(searched), [searched]);
   const counts = useMemo(() => countPlanetariumCategories(pictures), [pictures]);
   const availableCategories = chartCategories.filter((category) => (counts[category] ?? 0) > 0);
 
@@ -69,34 +78,51 @@ export default function PlanetariumView({
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           {dictionary.categoriesLabel}
         </p>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={dictionary.categoriesLabel}>
-          {availableCategories.map((category) => {
-            const active = categories.includes(category);
-            return (
-              <button
-                key={category}
-                type="button"
-                aria-pressed={active}
-                onClick={() => toggleCategory(category)}
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 font-subtitle text-[10px] uppercase tracking-widest transition ${
-                  active
-                    ? "border-indigo-300/50 bg-indigo-500/20 text-indigo-50 shadow-[inset_0_0_0_1px_rgba(129,140,248,0.2)]"
-                    : "border-white/10 bg-white/[0.03] text-white/60 hover:border-white/20 hover:text-white"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`h-1.5 w-1.5 rounded-full transition ${
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap gap-2" role="group" aria-label={dictionary.categoriesLabel}>
+            {availableCategories.map((category) => {
+              const active = categories.includes(category);
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleCategory(category)}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 font-subtitle text-[10px] uppercase tracking-widest transition ${
                     active
-                      ? "bg-gradient-to-r from-indigo-300 to-cyan-200"
-                      : "bg-white/20"
+                      ? "border-indigo-300/50 bg-indigo-500/20 text-indigo-50 shadow-[inset_0_0_0_1px_rgba(129,140,248,0.2)]"
+                      : "border-white/10 bg-white/[0.03] text-white/60 hover:border-white/20 hover:text-white"
                   }`}
-                />
-                {categoryLabel(category, locale)}
-                <span className="font-mono text-[9px] text-white/45">{counts[category] ?? 0}</span>
-              </button>
-            );
-          })}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full transition ${
+                      active
+                        ? "bg-gradient-to-r from-indigo-300 to-cyan-200"
+                        : "bg-white/20"
+                    }`}
+                  />
+                  {categoryLabel(category, locale)}
+                  <span className="font-mono text-[9px] text-white/45">{counts[category] ?? 0}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <label className="relative ml-auto flex w-full items-center sm:w-48">
+            <Search
+              className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-indigo-200/55"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={dictionary.searchPlaceholder}
+              aria-label={dictionary.searchLabel}
+              className="w-full rounded-full border border-white/10 bg-white/[0.03] py-2 pl-8 pr-3 font-body text-sm text-white/80 outline-none transition placeholder:text-white/35 hover:border-white/20 focus:border-indigo-400/50 focus:bg-indigo-500/[0.06]"
+            />
+          </label>
         </div>
       </div>
 
@@ -114,6 +140,10 @@ export default function PlanetariumView({
           <p className="font-body text-sm text-white/55">{dictionary.emptySelection}</p>
           <p className="font-body text-xs text-white/40">{dictionary.emptyHint}</p>
         </div>
+      ) : displayed.length === 0 ? (
+        <p className="rounded-xl border border-white/10 bg-white/[0.03] p-8 text-center font-body text-sm text-white/55">
+          {dictionary.noSearchResults}
+        </p>
       ) : (
         <>
           <SkyMosaic
