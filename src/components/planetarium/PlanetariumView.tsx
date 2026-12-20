@@ -15,7 +15,6 @@ import {
   serializePlanetariumCategories,
   type PlanetariumPicture,
 } from "@/lib/planetarium";
-import { dedupePlanetariumPictures } from "@/lib/sky-mosaic";
 import { PICTURE_CATEGORIES } from "@/lib/picture-schema";
 
 const chartCategories = PICTURE_CATEGORIES;
@@ -48,7 +47,7 @@ export default function PlanetariumView({
       ),
     [visible, query, locale]
   );
-  const displayed = useMemo(() => dedupePlanetariumPictures(searched), [searched]);
+  const displayed = searched;
   const counts = useMemo(() => countPlanetariumCategories(pictures), [pictures]);
   const availableCategories = chartCategories.filter((category) => (counts[category] ?? 0) > 0);
 

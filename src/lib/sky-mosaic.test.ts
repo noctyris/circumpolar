@@ -1,22 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { Picture } from "@/types";
 import type { PlanetariumPicture } from "./planetarium";
 import {
-  angularSeparationDeg,
-  comparePictureQuality,
   createSkyImageProjector,
-  dedupePlanetariumPictures,
   estimateFieldOfView,
   fitMosaicView,
   meanSkyCenter,
   orientFieldOfViewForAspect,
-  picturesOverlap,
   projectSkyPoint,
   projectSkyVector,
   skyBasis,
   skyTangentOffset,
   skyVector,
-  totalIntegrationSeconds,
 } from "./sky-mosaic";
 
 function picture(overrides: Partial<PlanetariumPicture> = {}): PlanetariumPicture {
@@ -72,61 +66,6 @@ describe("field of view", () => {
     const square = orientFieldOfViewForAspect(fov, 1);
     expect(square.widthDeg).toBeCloseTo(0.4, 5);
     expect(square.heightDeg).toBeCloseTo(0.4, 5);
-  });
-});
-
-describe("overlap and quality selection", () => {
-  it("measures angular separation on the sphere", () => {
-    expect(angularSeparationDeg({ ra: 10, dec: 20 }, { ra: 10, dec: 20 })).toBeCloseTo(0, 6);
-    expect(angularSeparationDeg({ ra: 0, dec: 0 }, { ra: 90, dec: 0 })).toBeCloseTo(90, 4);
-    expect(angularSeparationDeg({ ra: 0, dec: 0 }, { ra: 0, dec: 90 })).toBeCloseTo(90, 4);
-  });
-
-  it("sums integration time and prefers the longest total exposure", () => {
-    const short = picture({
-      id: 1,
-      capture_data: [{ filter: "L", count: 20, exposure: 30 }],
-    });
-    const long = picture({
-      id: 2,
-      capture_data: [{ filter: "L", count: 60, exposure: 30 }],
-    });
-    expect(totalIntegrationSeconds(long)).toBe(1800);
-    expect(comparePictureQuality(long, short)).toBeLessThan(0);
-    expect(dedupePlanetariumPictures([short, long]).map((item) => item.id)).toEqual([2]);
-  });
-
-  it("keeps only the best looking frame for the same patch of sky", () => {
-    const weaker = picture({ id: 1, ra: 10, dec: 20 });
-    const better = picture({
-      id: 2,
-      ra: 10.05,
-      dec: 20.02,
-      capture_data: [{ filter: "L", count: 40, exposure: 60 }],
-    });
-    expect(picturesOverlap(weaker, better)).toBe(true);
-
-    const result = dedupePlanetariumPictures([weaker, better]);
-    expect(result.map((item) => item.id)).toEqual([2]);
-  });
-
-  it("keeps wide-field and close-up frames on the same region", () => {
-    const wide = picture({ id: 1, focal_length: 50 });
-    const close = picture({ id: 2, focal_length: 750 });
-    expect(picturesOverlap(wide, close)).toBe(false);
-    expect(dedupePlanetariumPictures([wide, close]).map((item) => item.id)).toEqual([1, 2]);
-  });
-
-  it("keeps separate patches and preserves input order", () => {
-    const first = picture({ id: 1, ra: 10, dec: 20 });
-    const second = picture({ id: 2, ra: 40, dec: -10 });
-    expect(dedupePlanetariumPictures([first, second]).map((item) => item.id)).toEqual([1, 2]);
-  });
-
-  it("breaks equal exposures with the latest upload", () => {
-    const older = picture({ id: 1, upload_date: "2025-01-01" });
-    const newer = picture({ id: 2, upload_date: "2025-06-01" });
-    expect(comparePictureQuality(newer, older)).toBeLessThan(0);
   });
 });
 
@@ -281,12 +220,5 @@ describe("spherical image projection", () => {
     const topLeft = project(-1, -1);
     const topRight = project(1, -1);
     expect(Math.abs(topMiddle.y - (topLeft.y + topRight.y) / 2)).toBeGreaterThan(0.01);
-  });
-});
-
-describe("normalize helpers", () => {
-  it("keeps Picture compatible with quality helpers", () => {
-    const base: Picture = picture({ id: 3 });
-    expect(totalIntegrationSeconds(base)).toBe(300);
   });
 });

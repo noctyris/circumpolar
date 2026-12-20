@@ -4,7 +4,6 @@ import { normalizeRa, type PlanetariumPicture } from "@/lib/planetarium";
 const DEG = Math.PI / 180;
 const RAD = 180 / Math.PI;
 const MIN_PROJECTION_DENOMINATOR = 0.08;
-const SIMILAR_SCALE_RATIO = 1.6;
 
 export type Vec3 = [number, number, number];
 
@@ -82,85 +81,6 @@ export function orientFieldOfViewForAspect(fov: FieldOfView, aspect?: number): F
 
   const widthDeg = aspect >= 1 ? fov.widthDeg : fov.heightDeg;
   return { widthDeg, heightDeg: widthDeg / aspect };
-}
-
-export function angularSeparationDeg(
-  a: Pick<SkyView, "ra" | "dec">,
-  b: Pick<SkyView, "ra" | "dec">
-): number {
-  const ra1 = a.ra * DEG;
-  const dec1 = a.dec * DEG;
-  const ra2 = b.ra * DEG;
-  const dec2 = b.dec * DEG;
-  const sinDec = Math.sin((dec2 - dec1) / 2);
-  const sinRa = Math.sin((ra2 - ra1) / 2);
-  const h = sinDec * sinDec + Math.cos(dec1) * Math.cos(dec2) * sinRa * sinRa;
-  return 2 * Math.asin(Math.min(1, Math.sqrt(h))) * RAD;
-}
-
-export function totalIntegrationSeconds(picture: Pick<Picture, "capture_data">): number {
-  return (picture.capture_data ?? []).reduce((total, row) => {
-    const exposure = Number(row.exposure);
-    const count = Number(row.count);
-    if (!Number.isFinite(exposure) || !Number.isFinite(count) || exposure <= 0 || count <= 0) {
-      return total;
-    }
-    return total + exposure * count;
-  }, 0);
-}
-
-function timestamp(value?: string | null): number {
-  if (!value) return 0;
-  const time = new Date(value).getTime();
-  return Number.isNaN(time) ? 0 : time;
-}
-
-/**
- * Classe deux images de la même zone : plus grande pose totale d'abord, puis
- * publication la plus récente, puis identifiant.
- */
-export function comparePictureQuality(a: Picture, b: Picture): number {
-  const exposureDiff = totalIntegrationSeconds(b) - totalIntegrationSeconds(a);
-  if (Math.abs(exposureDiff) > 1e-6) return exposureDiff;
-
-  const uploadDiff = timestamp(b.upload_date) - timestamp(a.upload_date);
-  if (uploadDiff !== 0) return uploadDiff;
-
-  return b.id - a.id;
-}
-
-export function picturesOverlap(a: PlanetariumPicture, b: PlanetariumPicture): boolean {
-  const fovA = estimateFieldOfView(a);
-  const fovB = estimateFieldOfView(b);
-  const diagonalA = Math.hypot(fovA.widthDeg, fovA.heightDeg);
-  const diagonalB = Math.hypot(fovB.widthDeg, fovB.heightDeg);
-  const smallest = Math.min(diagonalA, diagonalB);
-  const largest = Math.max(diagonalA, diagonalB);
-
-  if (smallest <= 0 || largest / smallest > SIMILAR_SCALE_RATIO) return false;
-
-  return angularSeparationDeg(a, b) <= 0.25 * (diagonalA + diagonalB);
-}
-
-/**
- * Quand plusieurs images couvrent la même portion de ciel, ne garde que la
- * plus qualitative. Les images d'échelles très différentes (grand champ et
- * gros plan) restent visibles ensemble.
- */
-export function dedupePlanetariumPictures(
-  pictures: PlanetariumPicture[]
-): PlanetariumPicture[] {
-  const ranked = [...pictures].sort(comparePictureQuality);
-  const kept: PlanetariumPicture[] = [];
-
-  for (const candidate of ranked) {
-    if (!kept.some((best) => picturesOverlap(candidate, best))) {
-      kept.push(candidate);
-    }
-  }
-
-  const keptIds = new Set(kept.map((picture) => picture.id));
-  return pictures.filter((picture) => keptIds.has(picture.id));
 }
 
 export function skyVector(raDeg: number, decDeg: number): Vec3 {
