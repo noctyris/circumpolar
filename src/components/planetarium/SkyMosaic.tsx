@@ -22,6 +22,7 @@ import {
   projectSkyPoint,
   projectSkyVector,
   skyBasis,
+  skyImageFrame,
   skyVector,
   type Vec3,
 } from "@/lib/sky-mosaic";
@@ -402,6 +403,215 @@ function createSkyCatalog(): SkyCatalog {
 
 const skyCatalog = createSkyCatalog();
 
+const GRID_CURVES: Array<{ vectors: Vec3[]; color: string }> = (() => {
+  const curves: Array<{ vectors: Vec3[]; color: string }> = [];
+  for (let ra = 0; ra < 360; ra += 30) {
+    const vectors: Vec3[] = [];
+    for (let dec = -90; dec <= 90; dec += 3) vectors.push(skyVector(ra, dec));
+    curves.push({ vectors, color: "rgba(129, 140, 248, 0.1)" });
+  }
+  for (let dec = -60; dec <= 60; dec += 30) {
+    const vectors: Vec3[] = [];
+    for (let ra = 0; ra <= 360; ra += 3) vectors.push(skyVector(ra, dec));
+    curves.push({
+      vectors,
+      color:
+        dec === 0 ? "rgba(165, 180, 252, 0.16)" : "rgba(129, 140, 248, 0.1)",
+    });
+  }
+  return curves;
+})();
+
+const OPEN_FIELD_VERTEX_SHADER = `
+  attribute vec2 aPosition;
+  void main() {
+    gl_Position = vec4(aPosition, 0.0, 1.0);
+  }
+`;
+
+const OPEN_FIELD_FRAGMENT_SHADER = `
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+  #else
+  precision mediump float;
+  #endif
+
+  uniform vec2 uResolution;
+  uniform float uPxPerRad;
+  uniform vec3 uViewForward;
+  uniform vec3 uViewEast;
+  uniform vec3 uViewNorth;
+  uniform vec3 uImageForward;
+  uniform vec3 uImageEast;
+  uniform vec3 uImageNorth;
+  uniform vec2 uRight;
+  uniform vec2 uUp;
+  uniform vec2 uTanHalf;
+  uniform sampler2D uImage;
+
+  void main() {
+    vec2 pixel = vec2(
+      gl_FragCoord.x - uResolution.x * 0.5,
+      (uResolution.y - gl_FragCoord.y) - uResolution.y * 0.5
+    );
+    float xProjection = pixel.x / uPxPerRad;
+    float yProjection = -pixel.y / uPxPerRad;
+    float halfX = xProjection * 0.5;
+    float halfY = yProjection * 0.5;
+    float radius2 = halfX * halfX + halfY * halfY;
+    float inverse = 1.0 / (1.0 + radius2);
+    float forwardComponent = (1.0 - radius2) * inverse;
+    vec3 world =
+      -(xProjection * inverse) * uViewEast +
+      (yProjection * inverse) * uViewNorth +
+      forwardComponent * uViewForward;
+
+    float depth = dot(world, uImageForward);
+    if (depth <= 0.0) discard;
+    vec2 tangent = vec2(
+      dot(world, uImageEast) / depth,
+      dot(world, uImageNorth) / depth
+    );
+    float u = dot(tangent, uRight) / uTanHalf.x;
+    float v = -dot(tangent, uUp) / uTanHalf.y;
+    if (abs(u) > 1.0 || abs(v) > 1.0) discard;
+
+    vec2 textureCoordinate = vec2((u + 1.0) * 0.5, (1.0 - v) * 0.5);
+    gl_FragColor = texture2D(uImage, textureCoordinate);
+  }
+`;
+
+type OpenFieldGlUniforms = {
+  uResolution: WebGLUniformLocation | null;
+  uPxPerRad: WebGLUniformLocation | null;
+  uViewForward: WebGLUniformLocation | null;
+  uViewEast: WebGLUniformLocation | null;
+  uViewNorth: WebGLUniformLocation | null;
+  uImageForward: WebGLUniformLocation | null;
+  uImageEast: WebGLUniformLocation | null;
+  uImageNorth: WebGLUniformLocation | null;
+  uRight: WebGLUniformLocation | null;
+  uUp: WebGLUniformLocation | null;
+  uTanHalf: WebGLUniformLocation | null;
+  uImage: WebGLUniformLocation | null;
+};
+
+type OpenFieldGlRenderer = {
+  gl: WebGLRenderingContext;
+  program: WebGLProgram;
+  buffer: WebGLBuffer;
+  position: number;
+  uniforms: OpenFieldGlUniforms;
+  textures: Map<number, WebGLTexture>;
+};
+
+function compileGlShader(
+  gl: WebGLRenderingContext,
+  type: number,
+  source: string
+): WebGLShader | null {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    gl.deleteShader(shader);
+    return null;
+  }
+  return shader;
+}
+
+function createOpenFieldGlRenderer(
+  canvas: HTMLCanvasElement
+): OpenFieldGlRenderer | null {
+  const gl = canvas.getContext("webgl", {
+    alpha: true,
+    antialias: false,
+    premultipliedAlpha: false,
+    powerPreference: "high-performance",
+  }) as WebGLRenderingContext | null;
+  if (!gl) return null;
+
+  const vertexShader = compileGlShader(gl, gl.VERTEX_SHADER, OPEN_FIELD_VERTEX_SHADER);
+  const fragmentShader = compileGlShader(
+    gl,
+    gl.FRAGMENT_SHADER,
+    OPEN_FIELD_FRAGMENT_SHADER
+  );
+  if (!vertexShader || !fragmentShader) return null;
+
+  const program = gl.createProgram();
+  if (!program) return null;
+  gl.attachShader(program, vertexShader);
+  gl.attachShader(program, fragmentShader);
+  gl.linkProgram(program);
+  gl.deleteShader(vertexShader);
+  gl.deleteShader(fragmentShader);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program);
+    return null;
+  }
+
+  const buffer = gl.createBuffer();
+  if (!buffer) return null;
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+    gl.STATIC_DRAW
+  );
+  const position = gl.getAttribLocation(program, "aPosition");
+  if (position < 0) return null;
+  gl.enableVertexAttribArray(position);
+  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.BLEND);
+
+  const uniform = (name: string) => gl.getUniformLocation(program, name);
+  return {
+    gl,
+    program,
+    buffer,
+    position,
+    uniforms: {
+      uResolution: uniform("uResolution"),
+      uPxPerRad: uniform("uPxPerRad"),
+      uViewForward: uniform("uViewForward"),
+      uViewEast: uniform("uViewEast"),
+      uViewNorth: uniform("uViewNorth"),
+      uImageForward: uniform("uImageForward"),
+      uImageEast: uniform("uImageEast"),
+      uImageNorth: uniform("uImageNorth"),
+      uRight: uniform("uRight"),
+      uUp: uniform("uUp"),
+      uTanHalf: uniform("uTanHalf"),
+      uImage: uniform("uImage"),
+    },
+    textures: new Map(),
+  };
+}
+
+function createOpenFieldTexture(
+  gl: WebGLRenderingContext,
+  image: HTMLImageElement
+): WebGLTexture | null {
+  const texture = gl.createTexture();
+  if (!texture) return null;
+  try {
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  } catch {
+    gl.deleteTexture(texture);
+    return null;
+  }
+  return texture;
+}
+
 export default function SkyMosaic({
   pictures,
   locale,
@@ -412,6 +622,9 @@ export default function SkyMosaic({
   const router = useRouter();
   const dictionary = getDictionary(locale).planetarium;
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const glCanvasRef = useRef<HTMLCanvasElement>(null);
+  const glRendererRef = useRef<OpenFieldGlRenderer | null>(null);
+  const glFailedRef = useRef(false);
   const drawRef = useRef<() => void>(() => {});
   const frameRef = useRef<number | null>(null);
   const hitsRef = useRef<Hit[]>([]);
@@ -460,6 +673,9 @@ export default function SkyMosaic({
       if (current.has(picture.id)) continue;
       const image = new Image();
       image.decoding = "async";
+      if (picture.target_category === "Open Field") {
+        image.crossOrigin = "anonymous";
+      }
       image.onload = () => {
         if (cancelled) return;
         current.set(picture.id, {
@@ -554,28 +770,101 @@ export default function SkyMosaic({
       };
     };
 
-    const background = ctx.createRadialGradient(
-      cx,
-      cy,
-      0,
-      cx,
-      cy,
-      Math.max(width, height) * 0.75
-    );
-    background.addColorStop(0, "#111128");
-    background.addColorStop(0.55, "#080814");
-    background.addColorStop(1, "#030308");
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, width, height);
+    const webglDrawnIds = new Set<number>();
+    const glCanvas = glCanvasRef.current;
+    if (glCanvas && !glFailedRef.current) {
+      let renderer = glRendererRef.current;
+      if (!renderer) {
+        renderer = createOpenFieldGlRenderer(glCanvas);
+        if (renderer) glRendererRef.current = renderer;
+        else glFailedRef.current = true;
+      }
+      if (renderer) {
+        const { gl } = renderer;
+        if (glCanvas.width !== canvas.width || glCanvas.height !== canvas.height) {
+          glCanvas.width = canvas.width;
+          glCanvas.height = canvas.height;
+        }
+        gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.useProgram(renderer.program);
+        gl.bindBuffer(gl.ARRAY_BUFFER, renderer.buffer);
+        gl.enableVertexAttribArray(renderer.position);
+        gl.vertexAttribPointer(renderer.position, 2, gl.FLOAT, false, 0, 0);
+        const uniforms = renderer.uniforms;
+        gl.uniform2f(uniforms.uResolution, glCanvas.width, glCanvas.height);
+        gl.uniform1f(uniforms.uPxPerRad, pxPerRad * dpr);
+        gl.uniform3f(
+          uniforms.uViewForward,
+          basis.forward[0],
+          basis.forward[1],
+          basis.forward[2]
+        );
+        gl.uniform3f(uniforms.uViewEast, basis.east[0], basis.east[1], basis.east[2]);
+        gl.uniform3f(
+          uniforms.uViewNorth,
+          basis.north[0],
+          basis.north[1],
+          basis.north[2]
+        );
+        gl.activeTexture(gl.TEXTURE0);
+        gl.uniform1i(uniforms.uImage, 0);
+
+        for (const item of items) {
+          if (item.picture.target_category !== "Open Field" || !item.loaded) continue;
+          let texture: WebGLTexture | null =
+            renderer.textures.get(item.picture.id) ?? null;
+          if (!texture) {
+            texture = createOpenFieldTexture(gl, item.loaded.image);
+            if (texture) renderer.textures.set(item.picture.id, texture);
+          }
+          if (!texture) continue;
+
+          const frame = skyImageFrame({
+            ra: item.picture.ra,
+            dec: item.picture.dec,
+            widthDeg: item.fov.widthDeg,
+            heightDeg: item.fov.heightDeg,
+            rotationDeg: item.picture.sky_rotation,
+            mirrored: item.picture.sky_mirrored,
+          });
+          gl.bindTexture(gl.TEXTURE_2D, texture);
+          gl.uniform3f(
+            uniforms.uImageForward,
+            frame.center[0],
+            frame.center[1],
+            frame.center[2]
+          );
+          gl.uniform3f(
+            uniforms.uImageEast,
+            frame.east[0],
+            frame.east[1],
+            frame.east[2]
+          );
+          gl.uniform3f(
+            uniforms.uImageNorth,
+            frame.north[0],
+            frame.north[1],
+            frame.north[2]
+          );
+          gl.uniform2f(uniforms.uRight, frame.rightEast, frame.rightNorth);
+          gl.uniform2f(uniforms.uUp, frame.upEast, frame.upNorth);
+          gl.uniform2f(uniforms.uTanHalf, frame.tanHalfWidth, frame.tanHalfHeight);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          webglDrawnIds.add(item.picture.id);
+        }
+      }
+    }
 
     drawItems(items.filter((item) => item.picture.target_category === "Open Field"));
 
     // Grille équatoriale.
-    const strokeCurve = (points: Array<{ ra: number; dec: number }>, color: string) => {
+    for (const curve of GRID_CURVES) {
       ctx.beginPath();
       let started = false;
-      for (const point of points) {
-        const projected = projectSkyPoint(point.ra, point.dec, sky);
+      for (const vector of curve.vectors) {
+        const projected = projectSkyVector(vector, basis);
         if (!projected.visible) {
           started = false;
           continue;
@@ -588,23 +877,9 @@ export default function SkyMosaic({
           started = true;
         }
       }
-      ctx.strokeStyle = color;
+      ctx.strokeStyle = curve.color;
       ctx.lineWidth = 1;
       ctx.stroke();
-    };
-
-    for (let ra = 0; ra < 360; ra += 30) {
-      const points: Array<{ ra: number; dec: number }> = [];
-      for (let dec = -90; dec <= 90; dec += 3) points.push({ ra, dec });
-      strokeCurve(points, "rgba(129, 140, 248, 0.1)");
-    }
-    for (let dec = -60; dec <= 60; dec += 30) {
-      const points: Array<{ ra: number; dec: number }> = [];
-      for (let ra = 0; ra <= 360; ra += 3) points.push({ ra, dec });
-      strokeCurve(
-        points,
-        dec === 0 ? "rgba(165, 180, 252, 0.16)" : "rgba(129, 140, 248, 0.1)"
-      );
     }
 
     // Tracés de constellations, sans noms, sous les étoiles et sous les images.
@@ -848,66 +1123,69 @@ export default function SkyMosaic({
       if (polygon.length < 3) continue;
 
       const hoveredNow = hoveredRef.current?.picture.id === picture.id;
+      const renderedInWebgl = loaded != null && webglDrawnIds.has(picture.id);
 
-      ctx.save();
-      ctx.fillStyle = "#070711";
-      tracePolygon(ctx, polygon);
-      ctx.fill();
-      ctx.restore();
-
-      if (image) {
-        const topLeft = grid[0][0];
-        const topRight = grid[0][cols];
-        const bottomLeft = grid[rows][0];
-        const bottomRight = grid[rows][cols];
-        const canUseAffine =
-          maxFov <= 2 &&
-          topLeft.visible &&
-          topRight.visible &&
-          bottomLeft.visible &&
-          bottomRight.visible;
-
+      if (!renderedInWebgl) {
         ctx.save();
-        ctx.imageSmoothingEnabled = true;
-        if (canUseAffine) {
-          drawAffineImage(ctx, image, topLeft, topRight, bottomLeft);
-        } else {
-          for (let row = 0; row < rows; row += 1) {
-            for (let col = 0; col < cols; col += 1) {
-              const a = grid[row][col];
-              const b = grid[row][col + 1];
-              const c = grid[row + 1][col];
-              const d = grid[row + 1][col + 1];
-              drawTexturedTriangle(ctx, image, a, b, c);
-              drawTexturedTriangle(ctx, image, b, d, c);
+        ctx.fillStyle = "#070711";
+        tracePolygon(ctx, polygon);
+        ctx.fill();
+        ctx.restore();
+
+        if (image) {
+          const topLeft = grid[0][0];
+          const topRight = grid[0][cols];
+          const bottomLeft = grid[rows][0];
+          const bottomRight = grid[rows][cols];
+          const canUseAffine =
+            maxFov <= 2 &&
+            topLeft.visible &&
+            topRight.visible &&
+            bottomLeft.visible &&
+            bottomRight.visible;
+
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          if (canUseAffine) {
+            drawAffineImage(ctx, image, topLeft, topRight, bottomLeft);
+          } else {
+            for (let row = 0; row < rows; row += 1) {
+              for (let col = 0; col < cols; col += 1) {
+                const a = grid[row][col];
+                const b = grid[row][col + 1];
+                const c = grid[row + 1][col];
+                const d = grid[row + 1][col + 1];
+                drawTexturedTriangle(ctx, image, a, b, c);
+                drawTexturedTriangle(ctx, image, b, d, c);
+              }
             }
           }
-        }
-        ctx.restore();
-      } else {
-        ctx.save();
-        tracePolygon(ctx, polygon);
-        ctx.clip();
-        const placeholder = ctx.createLinearGradient(minX, minY, maxX, maxY);
-        placeholder.addColorStop(0, "#312e81");
-        placeholder.addColorStop(1, "#0e7490");
-        ctx.fillStyle = placeholder;
-        ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
-        ctx.restore();
+          ctx.restore();
+        } else {
+          ctx.save();
+          tracePolygon(ctx, polygon);
+          ctx.clip();
+          const placeholder = ctx.createLinearGradient(minX, minY, maxX, maxY);
+          placeholder.addColorStop(0, "#312e81");
+          placeholder.addColorStop(1, "#0e7490");
+          ctx.fillStyle = placeholder;
+          ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+          ctx.restore();
 
-        const span = Math.max(maxX - minX, maxY - minY);
-        const fontSize = Math.max(9, Math.min(28, span * 0.32));
-        ctx.save();
-        ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
-        ctx.font = `600 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(
-          (picture.title || picture.target).trim().slice(0, 2).toUpperCase(),
-          sx,
-          sy
-        );
-        ctx.restore();
+          const span = Math.max(maxX - minX, maxY - minY);
+          const fontSize = Math.max(9, Math.min(28, span * 0.32));
+          ctx.save();
+          ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+          ctx.font = `600 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(
+            (picture.title || picture.target).trim().slice(0, 2).toUpperCase(),
+            sx,
+            sy
+          );
+          ctx.restore();
+        }
       }
 
       const span = Math.max(maxX - minX, maxY - minY);
@@ -1250,7 +1528,18 @@ export default function SkyMosaic({
 
   return (
     <div className="space-y-3">
-      <div className="relative h-[min(64vh,700px)] min-h-[340px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#05050a] sm:h-[min(70vh,700px)]">
+      <div
+        className="relative h-[min(64vh,700px)] min-h-[340px] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#05050a] sm:h-[min(70vh,700px)]"
+        style={{
+          background:
+            "radial-gradient(circle at center, #111128 0%, #080814 55%, #030308 100%)",
+        }}
+      >
+        <canvas
+          ref={glCanvasRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        />
         <canvas
           ref={canvasRef}
           tabIndex={0}

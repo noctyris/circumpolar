@@ -185,6 +185,43 @@ export type SkyImageProjectionOptions = {
   mirrored?: boolean | null;
 };
 
+export type SkyImageFrame = {
+  center: Vec3;
+  east: Vec3;
+  north: Vec3;
+  rightEast: number;
+  rightNorth: number;
+  upEast: number;
+  upNorth: number;
+  tanHalfWidth: number;
+  tanHalfHeight: number;
+};
+
+/** Repère tangent de l'image sur la sphère céleste. */
+export function skyImageFrame(image: SkyImageProjectionOptions): SkyImageFrame {
+  const centerBasis = skyBasis({ ra: image.ra, dec: image.dec });
+  const rotation = (image.rotationDeg ?? 0) * DEG;
+  const cosRotation = Math.cos(rotation);
+  const sinRotation = Math.sin(rotation);
+  const mirrored = Boolean(image.mirrored);
+
+  return {
+    center: centerBasis.forward,
+    east: centerBasis.east,
+    north: centerBasis.north,
+    rightEast: mirrored ? cosRotation : -cosRotation,
+    rightNorth: mirrored ? sinRotation : -sinRotation,
+    upEast: -sinRotation,
+    upNorth: cosRotation,
+    tanHalfWidth: Math.tan(
+      Math.min(179, Math.max(0.0001, image.widthDeg)) * DEG * 0.5
+    ),
+    tanHalfHeight: Math.tan(
+      Math.min(179, Math.max(0.0001, image.heightDeg)) * DEG * 0.5
+    ),
+  };
+}
+
 /**
  * Projette une image rectiligne sur la sphère céleste, puis dans la projection
  * stéréographique de la vue. `u` et `v` vont de -1 à 1 (gauche/droite,
@@ -195,41 +232,24 @@ export function createSkyImageProjector(
   image: SkyImageProjectionOptions,
   viewBasis: SkyBasis
 ): (u: number, v: number) => SkyProjection {
-  const centerBasis = skyBasis({ ra: image.ra, dec: image.dec });
-  const rotation = (image.rotationDeg ?? 0) * DEG;
-  const cosRotation = Math.cos(rotation);
-  const sinRotation = Math.sin(rotation);
-  const mirrored = Boolean(image.mirrored);
-  const rightEast = mirrored ? cosRotation : -cosRotation;
-  const rightNorth = mirrored ? sinRotation : -sinRotation;
-  const upEast = -sinRotation;
-  const upNorth = cosRotation;
-
+  const frame = skyImageFrame(image);
   const rightWorld: Vec3 = [
-    rightEast * centerBasis.east[0] + rightNorth * centerBasis.north[0],
-    rightEast * centerBasis.east[1] + rightNorth * centerBasis.north[1],
-    rightEast * centerBasis.east[2] + rightNorth * centerBasis.north[2],
+    frame.rightEast * frame.east[0] + frame.rightNorth * frame.north[0],
+    frame.rightEast * frame.east[1] + frame.rightNorth * frame.north[1],
+    frame.rightEast * frame.east[2] + frame.rightNorth * frame.north[2],
   ];
   const upWorld: Vec3 = [
-    upEast * centerBasis.east[0] + upNorth * centerBasis.north[0],
-    upEast * centerBasis.east[1] + upNorth * centerBasis.north[1],
-    upEast * centerBasis.east[2] + upNorth * centerBasis.north[2],
+    frame.upEast * frame.east[0] + frame.upNorth * frame.north[0],
+    frame.upEast * frame.east[1] + frame.upNorth * frame.north[1],
+    frame.upEast * frame.east[2] + frame.upNorth * frame.north[2],
   ];
-  const forward = centerBasis.forward;
-  const halfWidth = Math.min(179, Math.max(0.0001, image.widthDeg)) * DEG * 0.5;
-  const halfHeight = Math.min(179, Math.max(0.0001, image.heightDeg)) * DEG * 0.5;
-  const tanHalfWidth = Math.tan(halfWidth);
-  const tanHalfHeight = Math.tan(halfHeight);
 
   return (u: number, v: number) => {
-    const alongRight = u * tanHalfWidth;
-    const alongUp = -v * tanHalfHeight;
-    const x =
-      forward[0] + alongRight * rightWorld[0] + alongUp * upWorld[0];
-    const y =
-      forward[1] + alongRight * rightWorld[1] + alongUp * upWorld[1];
-    const z =
-      forward[2] + alongRight * rightWorld[2] + alongUp * upWorld[2];
+    const alongRight = u * frame.tanHalfWidth;
+    const alongUp = -v * frame.tanHalfHeight;
+    const x = frame.center[0] + alongRight * rightWorld[0] + alongUp * upWorld[0];
+    const y = frame.center[1] + alongRight * rightWorld[1] + alongUp * upWorld[1];
+    const z = frame.center[2] + alongRight * rightWorld[2] + alongUp * upWorld[2];
     const length = Math.hypot(x, y, z) || 1;
     return projectSkyVector([x / length, y / length, z / length], viewBasis);
   };
