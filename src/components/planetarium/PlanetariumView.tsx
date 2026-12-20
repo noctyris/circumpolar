@@ -146,11 +146,7 @@ export default function PlanetariumView({
         </p>
       ) : (
         <>
-          <SkyMosaic
-            key={displayed.map((picture) => picture.id).join("-")}
-            pictures={displayed}
-            locale={locale}
-          />
+          <SkyMosaic pictures={displayed} locale={locale} />
 
           <section className="space-y-3" aria-label={dictionary.objectList}>
             <h2 className="border-b border-white/10 pb-2 font-subtitle text-xs uppercase tracking-[0.25em] text-white/60">

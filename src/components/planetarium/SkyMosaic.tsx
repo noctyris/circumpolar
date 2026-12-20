@@ -357,7 +357,7 @@ export default function SkyMosaic({
   const drawRef = useRef<() => void>(() => {});
   const hitsRef = useRef<Hit[]>([]);
   const imagesRef = useRef(new Map<number, LoadedImage>());
-  const fitPxPerDegreeRef = useRef(1);
+  const fitPxPerDegreeRef = useRef(0);
   const pointersRef = useRef(new Map<number, { x: number; y: number }>());
   const pinchRef = useRef<{ distance: number; scale: number } | null>(null);
   const dragRef = useRef<{
@@ -409,8 +409,9 @@ export default function SkyMosaic({
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const canvasContext = canvas.getContext("2d");
+    if (!canvasContext) return;
+    const ctx = canvasContext;
 
     const rect = canvas.getBoundingClientRect();
     const width = Math.max(1, rect.width);
@@ -430,11 +431,32 @@ export default function SkyMosaic({
 
     const sky = viewRef.current;
     const fit = fitMosaicView(pictures, width, height);
-    fitPxPerDegreeRef.current = fit.pxPerDegree;
+    if (fitPxPerDegreeRef.current <= 0) {
+      fitPxPerDegreeRef.current = fit.pxPerDegree;
+    }
     const cx = width / 2;
     const cy = height / 2;
     const basis = skyBasis(sky);
-    const pxPerRad = fit.pxPerDegree * sky.scale * RAD_TO_DEG;
+    const pxPerRad = fitPxPerDegreeRef.current * sky.scale * RAD_TO_DEG;
+
+    // Les grands champs Open Field servent de fond sous la carte du ciel et
+    // les autres images ; les autres catégories restent au premier plan.
+    const items = pictures
+      .map((picture) => {
+        const loaded = imagesRef.current.get(picture.id);
+        const fov = orientFieldOfViewForAspect(
+          estimateFieldOfView(picture),
+          loaded?.aspect
+        );
+        return {
+          picture,
+          loaded,
+          fov,
+          area: fov.widthDeg * fov.heightDeg,
+        };
+      })
+      .sort((a, b) => b.area - a.area);
+    const hits: Hit[] = [];
 
     const toScreen = (ra: number, dec: number) => {
       const projection = projectSkyPoint(ra, dec, sky);
@@ -468,6 +490,8 @@ export default function SkyMosaic({
     background.addColorStop(1, "#030308");
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, width, height);
+
+    drawItems(items.filter((item) => item.picture.target_category === "Open Field"));
 
     // Grille équatoriale.
     const strokeCurve = (points: Array<{ ra: number; dec: number }>, color: string) => {
@@ -645,28 +669,10 @@ export default function SkyMosaic({
       ctx.fillText(formatDecDegrees(dec), point.x + 7, point.y);
     }
 
-    // Images : les grands champs d'abord, les gros plans par-dessus.
-    // Elles sont dessinées après les étoiles et constellations, qui restent
-    // donc masquées par les photos.
-    const items = pictures
-      .map((picture) => {
-        const loaded = imagesRef.current.get(picture.id);
-        const fov = orientFieldOfViewForAspect(
-          estimateFieldOfView(picture),
-          loaded?.aspect
-        );
-        return {
-          picture,
-          loaded,
-          fov,
-          area: fov.widthDeg * fov.heightDeg,
-        };
-      })
-      .sort((a, b) => b.area - a.area);
-
-    const hits: Hit[] = [];
-
-    for (const { picture, loaded, fov } of items) {
+    // Images du premier plan : les grands champs d'abord, les gros plans
+    // par-dessus, après les étoiles et constellations.
+    function drawItems(itemsToDraw: typeof items) {
+      for (const { picture, loaded, fov } of itemsToDraw) {
       const projectImage = createSkyImageProjector(
         {
           ra: picture.ra,
@@ -838,17 +844,20 @@ export default function SkyMosaic({
         ctx.restore();
       }
 
-      hits.push({
-        picture,
-        x: sx,
-        y: sy,
-        polygon,
-        minX,
-        maxX,
-        minY,
-        maxY,
-      });
+        hits.push({
+          picture,
+          x: sx,
+          y: sy,
+          polygon,
+          minX,
+          maxX,
+          minY,
+          maxY,
+        });
+      }
     }
+
+    drawItems(items.filter((item) => item.picture.target_category !== "Open Field"));
 
     hitsRef.current = hits;
   }, [pictures]);
@@ -1048,7 +1057,19 @@ export default function SkyMosaic({
   }
 
   function resetView() {
-    setView({ ...center, scale: 1 });
+    const canvas = canvasRef.current;
+    if (canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const fit = fitMosaicView(
+        pictures,
+        Math.max(1, rect.width),
+        Math.max(1, rect.height)
+      );
+      fitPxPerDegreeRef.current = fit.pxPerDegree;
+      setView({ ...fit.center, scale: 1 });
+    } else {
+      setView({ ...center, scale: 1 });
+    }
     setHovered(null);
   }
 
