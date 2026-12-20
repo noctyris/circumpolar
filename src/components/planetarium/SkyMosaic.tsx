@@ -14,15 +14,14 @@ import { normalizeRa, type PlanetariumPicture } from "@/lib/planetarium";
 import { formatDecDegrees, formatRaHours } from "@/lib/sky-projection";
 import { CATALOG_STARS, CONSTELLATION_LINES } from "@/lib/sky-catalog";
 import {
+  createSkyImageProjector,
   estimateFieldOfView,
   fitMosaicView,
   meanSkyCenter,
   orientFieldOfViewForAspect,
-  projectionLocalScale,
   projectSkyPoint,
   projectSkyVector,
   skyBasis,
-  skyTangentOffset,
   skyVector,
   type Vec3,
 } from "@/lib/sky-mosaic";
@@ -30,9 +29,7 @@ import {
 const DEG = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 const DEC_LIMIT = 85;
-const MIN_TILE_PX = 22;
 const MAX_PIXELS_PER_DEGREE = 3200;
-const NORTH_PROBE_RAD = 0.001;
 const FAINT_STAR_COUNT = 1200;
 const STAR_TAU = Math.PI * 2;
 
@@ -64,9 +61,19 @@ type Hit = {
   picture: PlanetariumPicture;
   x: number;
   y: number;
-  halfWidth: number;
-  halfHeight: number;
-  angle: number;
+  polygon: Array<{ x: number; y: number }>;
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+};
+
+type MeshVertex = {
+  x: number;
+  y: number;
+  visible: boolean;
+  sourceX: number;
+  sourceY: number;
 };
 
 type HoverState = {
@@ -82,6 +89,163 @@ type LoadedImage = {
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
+}
+
+function tracePolygon(
+  ctx: CanvasRenderingContext2D,
+  polygon: Array<{ x: number; y: number }>
+) {
+  if (polygon.length === 0) return;
+  ctx.beginPath();
+  ctx.moveTo(polygon[0].x, polygon[0].y);
+  for (let index = 1; index < polygon.length; index += 1) {
+    ctx.lineTo(polygon[index].x, polygon[index].y);
+  }
+  ctx.closePath();
+}
+
+function pointInPolygon(
+  x: number,
+  y: number,
+  polygon: Array<{ x: number; y: number }>
+): boolean {
+  let inside = false;
+  for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index, index += 1) {
+    const a = polygon[index];
+    const b = polygon[previous];
+    if (
+      a.y > y !== b.y > y &&
+      x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x
+    ) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function distanceToSegment(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number
+): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lengthSquared = dx * dx + dy * dy;
+  if (lengthSquared === 0) return Math.hypot(px - ax, py - ay);
+  const t = clamp(((px - ax) * dx + (py - ay) * dy) / lengthSquared, 0, 1);
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+function hitContainsPoint(hit: Hit, x: number, y: number): boolean {
+  if (
+    x < hit.minX - 4 ||
+    x > hit.maxX + 4 ||
+    y < hit.minY - 4 ||
+    y > hit.maxY + 4
+  ) {
+    return false;
+  }
+  if (pointInPolygon(x, y, hit.polygon)) return true;
+
+  for (
+    let index = 0, previous = hit.polygon.length - 1;
+    index < hit.polygon.length;
+    previous = index, index += 1
+  ) {
+    const a = hit.polygon[index];
+    const b = hit.polygon[previous];
+    if (distanceToSegment(x, y, a.x, a.y, b.x, b.y) <= 4) return true;
+  }
+  return false;
+}
+
+function drawTexturedTriangle(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  a: MeshVertex,
+  b: MeshVertex,
+  c: MeshVertex
+) {
+  if (!a.visible || !b.visible || !c.visible) return;
+
+  const ds1 = b.sourceX - a.sourceX;
+  const dt1 = b.sourceY - a.sourceY;
+  const ds2 = c.sourceX - a.sourceX;
+  const dt2 = c.sourceY - a.sourceY;
+  const determinant = ds1 * dt2 - ds2 * dt1;
+  if (Math.abs(determinant) < 1e-6) return;
+
+  const dx1 = b.x - a.x;
+  const dy1 = b.y - a.y;
+  const dx2 = c.x - a.x;
+  const dy2 = c.y - a.y;
+  if (Math.abs(dx1 * dy2 - dy1 * dx2) < 0.01) return;
+
+  const a11 = (dx1 * dt2 - dx2 * dt1) / determinant;
+  const a12 = (ds1 * dx2 - ds2 * dx1) / determinant;
+  const a21 = (dy1 * dt2 - dy2 * dt1) / determinant;
+  const a22 = (ds1 * dy2 - ds2 * dy1) / determinant;
+  const tx = a.x - a11 * a.sourceX - a12 * a.sourceY;
+  const ty = a.y - a21 * a.sourceX - a22 * a.sourceY;
+
+  const centerX = (a.x + b.x + c.x) / 3;
+  const centerY = (a.y + b.y + c.y) / 3;
+  const expand = (vertex: MeshVertex) => {
+    const offsetX = vertex.x - centerX;
+    const offsetY = vertex.y - centerY;
+    const length = Math.hypot(offsetX, offsetY) || 1;
+    return {
+      x: vertex.x + (offsetX / length) * 0.6,
+      y: vertex.y + (offsetY / length) * 0.6,
+    };
+  };
+  const pa = expand(a);
+  const pb = expand(b);
+  const pc = expand(c);
+
+  const minSourceX = Math.max(
+    0,
+    Math.floor(Math.min(a.sourceX, b.sourceX, c.sourceX)) - 1
+  );
+  const minSourceY = Math.max(
+    0,
+    Math.floor(Math.min(a.sourceY, b.sourceY, c.sourceY)) - 1
+  );
+  const maxSourceX = Math.min(
+    image.naturalWidth,
+    Math.ceil(Math.max(a.sourceX, b.sourceX, c.sourceX)) + 1
+  );
+  const maxSourceY = Math.min(
+    image.naturalHeight,
+    Math.ceil(Math.max(a.sourceY, b.sourceY, c.sourceY)) + 1
+  );
+  const sourceWidth = maxSourceX - minSourceX;
+  const sourceHeight = maxSourceY - minSourceY;
+  if (sourceWidth <= 0 || sourceHeight <= 0) return;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pa.x, pa.y);
+  ctx.lineTo(pb.x, pb.y);
+  ctx.lineTo(pc.x, pc.y);
+  ctx.closePath();
+  ctx.clip();
+  ctx.transform(a11, a21, a12, a22, tx, ty);
+  ctx.drawImage(
+    image,
+    minSourceX,
+    minSourceY,
+    sourceWidth,
+    sourceHeight,
+    minSourceX,
+    minSourceY,
+    sourceWidth,
+    sourceHeight
+  );
+  ctx.restore();
 }
 
 function bvToColor(bv: number): string {
@@ -267,11 +431,10 @@ export default function SkyMosaic({
     const sky = viewRef.current;
     const fit = fitMosaicView(pictures, width, height);
     fitPxPerDegreeRef.current = fit.pxPerDegree;
-    const pxPerDeg = fit.pxPerDegree * sky.scale;
     const cx = width / 2;
     const cy = height / 2;
     const basis = skyBasis(sky);
-    const pxPerRad = pxPerDeg * RAD_TO_DEG;
+    const pxPerRad = fit.pxPerDegree * sky.scale * RAD_TO_DEG;
 
     const toScreen = (ra: number, dec: number) => {
       const projection = projectSkyPoint(ra, dec, sky);
@@ -502,108 +665,163 @@ export default function SkyMosaic({
       .sort((a, b) => b.area - a.area);
 
     const hits: Hit[] = [];
-    const minTile = Math.min(width, height) < 520 ? 18 : MIN_TILE_PX;
 
     for (const { picture, loaded, fov } of items) {
-      const projected = projectSkyPoint(picture.ra, picture.dec, sky);
-      if (!projected.visible) continue;
+      const projectImage = createSkyImageProjector(
+        {
+          ra: picture.ra,
+          dec: picture.dec,
+          widthDeg: fov.widthDeg,
+          heightDeg: fov.heightDeg,
+          rotationDeg: picture.sky_rotation,
+          mirrored: picture.sky_mirrored,
+        },
+        basis
+      );
 
-      const sx = cx + projected.x * pxPerRad;
-      const sy = cy - projected.y * pxPerRad;
-      const localScale = projectionLocalScale(projected.z);
-      const localPxPerDeg = pxPerDeg * localScale;
-      let drawWidth = fov.widthDeg * localPxPerDeg;
-      let drawHeight = fov.heightDeg * localPxPerDeg;
+      // Subdivise les grands champs pour épouser la courbure de la sphère ;
+      // un petit champ reste sur une seule cellule, déjà quasiment plane.
+      const cols = clamp(Math.ceil(fov.widthDeg / 5), 1, 20);
+      const rows = clamp(Math.ceil(fov.heightDeg / 5), 1, 20);
+      const image = loaded?.image;
+      const imageWidth = image?.naturalWidth ?? 1;
+      const imageHeight = image?.naturalHeight ?? 1;
+      const grid: MeshVertex[][] = [];
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      let visibleCount = 0;
 
-      if (Math.max(drawWidth, drawHeight) < minTile) {
-        const boost = minTile / Math.max(drawWidth, drawHeight, 0.0001);
-        drawWidth *= boost;
-        drawHeight *= boost;
+      for (let row = 0; row <= rows; row += 1) {
+        const v = (row / rows) * 2 - 1;
+        const line: MeshVertex[] = [];
+        for (let col = 0; col <= cols; col += 1) {
+          const u = (col / cols) * 2 - 1;
+          const projection = projectImage(u, v);
+          const x = cx + projection.x * pxPerRad;
+          const y = cy - projection.y * pxPerRad;
+          const visible =
+            projection.visible && Number.isFinite(x) && Number.isFinite(y);
+          line.push({
+            x,
+            y,
+            visible,
+            sourceX: (col / cols) * imageWidth,
+            sourceY: (row / rows) * imageHeight,
+          });
+          if (visible) {
+            visibleCount += 1;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+        grid.push(line);
       }
 
-      const margin = Math.max(drawWidth, drawHeight) / 2 + 24;
-      if (sx + margin < 0 || sx - margin > width || sy + margin < 0 || sy - margin > height) {
+      if (visibleCount < 4 || !Number.isFinite(minX)) continue;
+      const margin = 40;
+      if (
+        maxX < -margin ||
+        minX > width + margin ||
+        maxY < -margin ||
+        minY > height + margin
+      ) {
         continue;
       }
 
-      const northPoint = skyTangentOffset(picture.ra, picture.dec, 0, NORTH_PROBE_RAD);
-      const northProjected = projectSkyPoint(northPoint.ra, northPoint.dec, sky);
-      let northAngle = -Math.PI / 2;
-      if (northProjected.visible) {
-        const dx = northProjected.x - projected.x;
-        const dy = northProjected.y - projected.y;
-        if (Math.hypot(dx, dy) > 1e-9) {
-          northAngle = Math.atan2(-dy, dx);
-        }
-      }
+      const centerProjection = projectImage(0, 0);
+      const centerVisible =
+        centerProjection.visible &&
+        Number.isFinite(centerProjection.x) &&
+        Number.isFinite(centerProjection.y);
+      const sx = centerVisible ? cx + centerProjection.x * pxPerRad : (minX + maxX) / 2;
+      const sy = centerVisible ? cy - centerProjection.y * pxPerRad : (minY + maxY) / 2;
 
-      const rotation = (picture.sky_rotation ?? 0) * DEG;
-      const angle = northAngle + Math.PI / 2 + rotation;
+      const polygon: Array<{ x: number; y: number }> = [];
+      const addBoundaryPoint = (vertex: MeshVertex) => {
+        if (!vertex.visible) return;
+        const last = polygon[polygon.length - 1];
+        if (!last || Math.hypot(last.x - vertex.x, last.y - vertex.y) > 0.01) {
+          polygon.push({ x: vertex.x, y: vertex.y });
+        }
+      };
+      for (let col = 0; col <= cols; col += 1) addBoundaryPoint(grid[0][col]);
+      for (let row = 1; row <= rows; row += 1) addBoundaryPoint(grid[row][cols]);
+      for (let col = cols - 1; col >= 0; col -= 1) addBoundaryPoint(grid[rows][col]);
+      for (let row = rows - 1; row >= 1; row -= 1) addBoundaryPoint(grid[row][0]);
+      if (polygon.length > 1) {
+        const first = polygon[0];
+        const last = polygon[polygon.length - 1];
+        if (Math.hypot(first.x - last.x, first.y - last.y) <= 0.01) polygon.pop();
+      }
+      if (polygon.length < 3) continue;
+
       const hoveredNow = hoveredRef.current?.picture.id === picture.id;
 
       ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(angle);
-
-      // Pas de cadre ni d'ombre au repos : seuls les contenus des images se touchent.
       ctx.fillStyle = "#070711";
-      ctx.fillRect(-drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+      tracePolygon(ctx, polygon);
+      ctx.fill();
+      ctx.restore();
 
-      if (loaded) {
+      if (image) {
         ctx.save();
-        if (picture.sky_mirrored) ctx.scale(-1, 1);
-        ctx.drawImage(
-          loaded.image,
-          -drawWidth / 2,
-          -drawHeight / 2,
-          drawWidth,
-          drawHeight
-        );
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        for (let row = 0; row < rows; row += 1) {
+          for (let col = 0; col < cols; col += 1) {
+            const a = grid[row][col];
+            const b = grid[row][col + 1];
+            const c = grid[row + 1][col];
+            const d = grid[row + 1][col + 1];
+            drawTexturedTriangle(ctx, image, a, b, c);
+            drawTexturedTriangle(ctx, image, b, d, c);
+          }
+        }
         ctx.restore();
       } else {
-        const placeholder = ctx.createLinearGradient(
-          -drawWidth / 2,
-          -drawHeight / 2,
-          drawWidth / 2,
-          drawHeight / 2
-        );
+        ctx.save();
+        tracePolygon(ctx, polygon);
+        ctx.clip();
+        const placeholder = ctx.createLinearGradient(minX, minY, maxX, maxY);
         placeholder.addColorStop(0, "#312e81");
         placeholder.addColorStop(1, "#0e7490");
         ctx.fillStyle = placeholder;
-        ctx.fillRect(-drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+        ctx.fillRect(minX, minY, maxX - minX, maxY - minY);
+        ctx.restore();
+
+        const span = Math.max(maxX - minX, maxY - minY);
+        const fontSize = Math.max(9, Math.min(28, span * 0.32));
+        ctx.save();
         ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
-        const fontSize = Math.max(9, Math.min(28, Math.min(drawWidth, drawHeight) * 0.32));
         ctx.font = `600 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(
           (picture.title || picture.target).trim().slice(0, 2).toUpperCase(),
-          0,
-          0
+          sx,
+          sy
         );
+        ctx.restore();
       }
 
       if (hoveredNow) {
+        ctx.save();
         ctx.shadowColor = "rgba(103, 232, 249, 0.85)";
         ctx.shadowBlur = 22;
         ctx.lineWidth = 1.5;
         ctx.strokeStyle = "rgba(165, 180, 252, 0.85)";
-        ctx.strokeRect(
-          -drawWidth / 2 + 0.75,
-          -drawHeight / 2 + 0.75,
-          Math.max(1, drawWidth - 1.5),
-          Math.max(1, drawHeight - 1.5)
-        );
-        ctx.shadowColor = "transparent";
-        ctx.shadowBlur = 0;
+        tracePolygon(ctx, polygon);
+        ctx.stroke();
+        ctx.restore();
       }
-      ctx.restore();
 
-      if (hoveredNow || Math.max(drawWidth, drawHeight) >= 64) {
+      const span = Math.max(maxX - minX, maxY - minY);
+      if (hoveredNow || span >= 64) {
         const label = (picture.title || picture.target).trim();
-        const cosA = Math.abs(Math.cos(angle));
-        const sinA = Math.abs(Math.sin(angle));
-        const bottomOffset = (sinA * drawWidth + cosA * drawHeight) / 2 + 7;
         ctx.save();
         ctx.font = `600 ${hoveredNow ? 11 : 10}px ui-sans-serif, system-ui, sans-serif`;
         ctx.textAlign = "center";
@@ -611,7 +829,12 @@ export default function SkyMosaic({
         ctx.shadowColor = "rgba(0, 0, 0, 0.95)";
         ctx.shadowBlur = 6;
         ctx.fillStyle = hoveredNow ? "rgba(255,255,255,0.96)" : "rgba(255,255,255,0.72)";
-        ctx.fillText(label, sx, sy + bottomOffset, Math.max(110, drawWidth + 70));
+        ctx.fillText(
+          label,
+          (minX + maxX) / 2,
+          maxY + 7,
+          Math.max(110, maxX - minX + 70)
+        );
         ctx.restore();
       }
 
@@ -619,9 +842,11 @@ export default function SkyMosaic({
         picture,
         x: sx,
         y: sy,
-        halfWidth: drawWidth / 2,
-        halfHeight: drawHeight / 2,
-        angle,
+        polygon,
+        minX,
+        maxX,
+        minY,
+        maxY,
       });
     }
 
@@ -710,19 +935,7 @@ export default function SkyMosaic({
   const findHit = (x: number, y: number): Hit | null => {
     const hits = hitsRef.current;
     for (let index = hits.length - 1; index >= 0; index -= 1) {
-      const hit = hits[index];
-      const dx = x - hit.x;
-      const dy = y - hit.y;
-      const cos = Math.cos(-hit.angle);
-      const sin = Math.sin(-hit.angle);
-      const localX = dx * cos - dy * sin;
-      const localY = dx * sin + dy * cos;
-      if (
-        Math.abs(localX) <= hit.halfWidth + 4 &&
-        Math.abs(localY) <= hit.halfHeight + 4
-      ) {
-        return hit;
-      }
+      if (hitContainsPoint(hits[index], x, y)) return hits[index];
     }
     return null;
   };

@@ -4,6 +4,7 @@ import type { PlanetariumPicture } from "./planetarium";
 import {
   angularSeparationDeg,
   comparePictureQuality,
+  createSkyImageProjector,
   dedupePlanetariumPictures,
   estimateFieldOfView,
   fitMosaicView,
@@ -191,6 +192,95 @@ describe("stereographic sky projection", () => {
       const distance = Math.hypot(projection.x, projection.y) * (180 / Math.PI) * fit.pxPerDegree;
       expect(distance).toBeLessThanOrEqual(radius + 1);
     }
+  });
+});
+
+describe("spherical image projection", () => {
+  const viewBasis = skyBasis({ ra: 0, dec: 0 });
+
+  it("centres images and maps a small field on the sky sphere", () => {
+    const project = createSkyImageProjector(
+      {
+        ra: 0,
+        dec: 0,
+        widthDeg: 1,
+        heightDeg: 0.75,
+        rotationDeg: 0,
+        mirrored: false,
+      },
+      viewBasis
+    );
+
+    const center = project(0, 0);
+    expect(center.x).toBeCloseTo(0, 6);
+    expect(center.y).toBeCloseTo(0, 6);
+    expect(center.visible).toBe(true);
+
+    const expectedRight = 2 * Math.tan(((0.5 * Math.PI) / 180) / 2);
+    const expectedTop = 2 * Math.tan(((0.375 * Math.PI) / 180) / 2);
+    expect(project(1, 0).x).toBeCloseTo(expectedRight, 6);
+    expect(project(-1, 0).x).toBeCloseTo(-expectedRight, 6);
+    expect(project(0, -1).y).toBeCloseTo(expectedTop, 6);
+  });
+
+  it("matches the sky projection at the image centre", () => {
+    const projected = createSkyImageProjector(
+      {
+        ra: 40,
+        dec: 20,
+        widthDeg: 2,
+        heightDeg: 1.5,
+      },
+      viewBasis
+    )(0, 0);
+    const reference = projectSkyPoint(40, 20, { ra: 0, dec: 0 });
+
+    expect(projected.x).toBeCloseTo(reference.x, 6);
+    expect(projected.y).toBeCloseTo(reference.y, 6);
+  });
+
+  it("rotates and mirrors the image around its centre", () => {
+    const options = {
+      ra: 0,
+      dec: 0,
+      widthDeg: 1,
+      heightDeg: 0.75,
+    };
+    const mirrored = createSkyImageProjector(
+      { ...options, rotationDeg: 0, mirrored: true },
+      viewBasis
+    );
+    expect(mirrored(1, 0).x).toBeLessThan(0);
+    expect(mirrored(0, -1).y).toBeGreaterThan(0);
+
+    const rotated = createSkyImageProjector(
+      { ...options, rotationDeg: 90, mirrored: false },
+      viewBasis
+    );
+    expect(rotated(0, -1).x).toBeGreaterThan(0);
+    expect(rotated(1, 0).y).toBeLessThan(0);
+  });
+
+  it("curves wide fields instead of drawing flat rectangles", () => {
+    const project = createSkyImageProjector(
+      {
+        ra: 0,
+        dec: 0,
+        widthDeg: 60,
+        heightDeg: 45,
+        rotationDeg: 0,
+        mirrored: false,
+      },
+      viewBasis
+    );
+
+    const expectedEdge = 2 * Math.tan(((30 * Math.PI) / 180) / 2);
+    expect(project(1, 0).x).toBeCloseTo(expectedEdge, 6);
+
+    const topMiddle = project(0, -1);
+    const topLeft = project(-1, -1);
+    const topRight = project(1, -1);
+    expect(Math.abs(topMiddle.y - (topLeft.y + topRight.y) / 2)).toBeGreaterThan(0.01);
   });
 });
 
