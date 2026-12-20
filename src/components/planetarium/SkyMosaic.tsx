@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getCldImageUrl } from "next-cloudinary";
-import { Minus, Plus, RotateCcw } from "lucide-react";
+import { Crosshair, Minus, Plus, RotateCcw } from "lucide-react";
 import {
   categoryLabel,
   getDictionary,
@@ -30,6 +30,9 @@ const DEG = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 const DEC_LIMIT = 85;
 const MAX_PIXELS_PER_DEGREE = 3200;
+const SMALL_IMAGE_MARKER_PX = 22;
+const SMALL_IMAGE_MARKER_FADE_PX = 8;
+const SMALL_IMAGE_MARKER_RADIUS = 7;
 const FAINT_STAR_COUNT = 1200;
 const STAR_TAU = Math.PI * 2;
 
@@ -66,6 +69,7 @@ type Hit = {
   maxX: number;
   minY: number;
   maxY: number;
+  markerRadius: number;
 };
 
 type MeshVertex = {
@@ -140,13 +144,18 @@ function distanceToSegment(
 }
 
 function hitContainsPoint(hit: Hit, x: number, y: number): boolean {
-  if (
-    x < hit.minX - 4 ||
-    x > hit.maxX + 4 ||
-    y < hit.minY - 4 ||
-    y > hit.maxY + 4
-  ) {
+  const left = Math.min(hit.minX, hit.x - hit.markerRadius);
+  const right = Math.max(hit.maxX, hit.x + hit.markerRadius);
+  const top = Math.min(hit.minY, hit.y - hit.markerRadius);
+  const bottom = Math.max(hit.maxY, hit.y + hit.markerRadius);
+  if (x < left - 4 || x > right + 4 || y < top - 4 || y > bottom + 4) {
     return false;
+  }
+  if (
+    hit.markerRadius > 0 &&
+    Math.hypot(x - hit.x, y - hit.y) <= hit.markerRadius + 4
+  ) {
+    return true;
   }
   if (pointInPolygon(x, y, hit.polygon)) return true;
 
@@ -160,6 +169,33 @@ function hitContainsPoint(hit: Hit, x: number, y: number): boolean {
     if (distanceToSegment(x, y, a.x, a.y, b.x, b.y) <= 4) return true;
   }
   return false;
+}
+
+function drawCenterCrosshair(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number
+) {
+  const gap = 2.5;
+  const length = 7;
+  ctx.save();
+  ctx.strokeStyle = "rgba(165, 180, 252, 0.42)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x - length, y);
+  ctx.lineTo(x - gap, y);
+  ctx.moveTo(x + gap, y);
+  ctx.lineTo(x + length, y);
+  ctx.moveTo(x, y - length);
+  ctx.lineTo(x, y - gap);
+  ctx.moveTo(x, y + gap);
+  ctx.lineTo(x, y + length);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(165, 180, 252, 0.5)";
+  ctx.beginPath();
+  ctx.arc(x, y, 0.75, 0, STAR_TAU);
+  ctx.fill();
+  ctx.restore();
 }
 
 function drawTexturedTriangle(
@@ -372,6 +408,7 @@ export default function SkyMosaic({
   const center = useMemo(() => meanSkyCenter(pictures), [pictures]);
   const [view, setView] = useState<MosaicView>(() => ({ ...center, scale: 1 }));
   const [hovered, setHovered] = useState<HoverState | null>(null);
+  const [showCrosshair, setShowCrosshair] = useState(true);
   const viewRef = useRef(view);
   const hoveredRef = useRef(hovered);
 
@@ -814,6 +851,38 @@ export default function SkyMosaic({
         ctx.restore();
       }
 
+      const span = Math.max(maxX - minX, maxY - minY);
+      const markerOpacity = clamp(
+        (SMALL_IMAGE_MARKER_PX - span) / SMALL_IMAGE_MARKER_FADE_PX,
+        0,
+        1
+      );
+      const markerRadius =
+        markerOpacity > 0
+          ? Math.max(SMALL_IMAGE_MARKER_RADIUS, span / 2 + 3)
+          : 0;
+
+      if (centerVisible && markerOpacity > 0.01 && markerRadius > 0) {
+        ctx.save();
+        ctx.globalAlpha = markerOpacity;
+        ctx.fillStyle = hoveredNow
+          ? "rgba(103, 232, 249, 0.14)"
+          : "rgba(129, 140, 248, 0.08)";
+        ctx.strokeStyle = hoveredNow
+          ? "rgba(165, 220, 252, 0.95)"
+          : "rgba(165, 180, 252, 0.62)";
+        ctx.shadowColor = hoveredNow
+          ? "rgba(103, 232, 249, 0.9)"
+          : "rgba(99, 102, 241, 0.7)";
+        ctx.shadowBlur = hoveredNow ? 14 : 7;
+        ctx.lineWidth = hoveredNow ? 1.4 : 1;
+        ctx.beginPath();
+        ctx.arc(sx, sy, markerRadius, 0, STAR_TAU);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
       if (hoveredNow) {
         ctx.save();
         ctx.shadowColor = "rgba(103, 232, 249, 0.85)";
@@ -825,7 +894,6 @@ export default function SkyMosaic({
         ctx.restore();
       }
 
-      const span = Math.max(maxX - minX, maxY - minY);
       if (hoveredNow || span >= 64) {
         const label = (picture.title || picture.target).trim();
         ctx.save();
@@ -853,14 +921,19 @@ export default function SkyMosaic({
           maxX,
           minY,
           maxY,
+          markerRadius: centerVisible ? markerRadius : 0,
         });
       }
     }
 
     drawItems(items.filter((item) => item.picture.target_category !== "Open Field"));
 
+    if (showCrosshair) {
+      drawCenterCrosshair(ctx, cx, cy);
+    }
+
     hitsRef.current = hits;
-  }, [pictures]);
+  }, [pictures, showCrosshair]);
 
   useEffect(() => {
     viewRef.current = view;
@@ -1166,6 +1239,20 @@ export default function SkyMosaic({
             className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/55 text-white/75 backdrop-blur transition hover:bg-white/10 hover:text-white disabled:opacity-35 sm:h-9 sm:w-9"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowCrosshair((visible) => !visible)}
+            aria-pressed={showCrosshair}
+            aria-label={showCrosshair ? dictionary.hideCrosshair : dictionary.showCrosshair}
+            title={showCrosshair ? dictionary.hideCrosshair : dictionary.showCrosshair}
+            className={`pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur transition sm:h-9 sm:w-9 ${
+              showCrosshair
+                ? "border-indigo-300/30 bg-indigo-500/15 text-indigo-100 hover:bg-indigo-500/25"
+                : "border-white/10 bg-black/55 text-white/55 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            <Crosshair className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
