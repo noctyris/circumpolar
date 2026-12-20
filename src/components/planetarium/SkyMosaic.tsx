@@ -284,6 +284,28 @@ function drawTexturedTriangle(
   ctx.restore();
 }
 
+function drawAffineImage(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  topLeft: MeshVertex,
+  topRight: MeshVertex,
+  bottomLeft: MeshVertex
+) {
+  const width = image.naturalWidth;
+  const height = image.naturalHeight;
+  if (width <= 0 || height <= 0) return;
+
+  const a11 = (topRight.x - topLeft.x) / width;
+  const a21 = (topRight.y - topLeft.y) / width;
+  const a12 = (bottomLeft.x - topLeft.x) / height;
+  const a22 = (bottomLeft.y - topLeft.y) / height;
+
+  ctx.save();
+  ctx.transform(a11, a21, a12, a22, topLeft.x, topLeft.y);
+  ctx.drawImage(image, 0, 0, width, height);
+  ctx.restore();
+}
+
 function bvToColor(bv: number): string {
   if (bv < -0.1) return "#cfe0ff";
   if (bv < 0.25) return "#eef2ff";
@@ -391,6 +413,7 @@ export default function SkyMosaic({
   const dictionary = getDictionary(locale).planetarium;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef<() => void>(() => {});
+  const frameRef = useRef<number | null>(null);
   const hitsRef = useRef<Hit[]>([]);
   const imagesRef = useRef(new Map<number, LoadedImage>());
   const fitPxPerDegreeRef = useRef(0);
@@ -411,6 +434,22 @@ export default function SkyMosaic({
   const [showCrosshair, setShowCrosshair] = useState(true);
   const viewRef = useRef(view);
   const hoveredRef = useRef(hovered);
+  const scheduleDraw = useCallback(() => {
+    if (frameRef.current !== null) return;
+    frameRef.current = window.requestAnimationFrame(() => {
+      frameRef.current = null;
+      drawRef.current();
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (frameRef.current !== null) {
+        window.cancelAnimationFrame(frameRef.current);
+        frameRef.current = null;
+      }
+    };
+  }, []);
 
   // Charge les images une seule fois par photo.
   useEffect(() => {
@@ -427,7 +466,7 @@ export default function SkyMosaic({
           image,
           aspect: image.naturalWidth / Math.max(1, image.naturalHeight),
         });
-        drawRef.current();
+        scheduleDraw();
       };
       image.src = getCldImageUrl({
         width: "900",
@@ -441,7 +480,7 @@ export default function SkyMosaic({
     return () => {
       cancelled = true;
     };
-  }, [pictures]);
+  }, [pictures, scheduleDraw]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -453,7 +492,8 @@ export default function SkyMosaic({
     const rect = canvas.getBoundingClientRect();
     const width = Math.max(1, rect.width);
     const height = Math.max(1, rect.height);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxDprForArea = Math.sqrt(2_800_000 / Math.max(1, width * height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, maxDprForArea));
 
     if (
       canvas.width !== Math.round(width * dpr) ||
@@ -724,8 +764,13 @@ export default function SkyMosaic({
 
       // Subdivise les grands champs pour épouser la courbure de la sphère ;
       // un petit champ reste sur une seule cellule, déjà quasiment plane.
-      const cols = clamp(Math.ceil(fov.widthDeg / 5), 1, 20);
-      const rows = clamp(Math.ceil(fov.heightDeg / 5), 1, 20);
+      const maxFov = Math.max(fov.widthDeg, fov.heightDeg);
+      let cols = clamp(Math.ceil(fov.widthDeg / 9), 1, 12);
+      let rows = clamp(Math.ceil(fov.heightDeg / 9), 1, 12);
+      if (maxFov > 2 && cols === 1 && rows === 1) {
+        cols = 2;
+        rows = 2;
+      }
       const image = loaded?.image;
       const imageWidth = image?.naturalWidth ?? 1;
       const imageHeight = image?.naturalHeight ?? 1;
@@ -811,17 +856,31 @@ export default function SkyMosaic({
       ctx.restore();
 
       if (image) {
+        const topLeft = grid[0][0];
+        const topRight = grid[0][cols];
+        const bottomLeft = grid[rows][0];
+        const bottomRight = grid[rows][cols];
+        const canUseAffine =
+          maxFov <= 2 &&
+          topLeft.visible &&
+          topRight.visible &&
+          bottomLeft.visible &&
+          bottomRight.visible;
+
         ctx.save();
         ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-        for (let row = 0; row < rows; row += 1) {
-          for (let col = 0; col < cols; col += 1) {
-            const a = grid[row][col];
-            const b = grid[row][col + 1];
-            const c = grid[row + 1][col];
-            const d = grid[row + 1][col + 1];
-            drawTexturedTriangle(ctx, image, a, b, c);
-            drawTexturedTriangle(ctx, image, b, d, c);
+        if (canUseAffine) {
+          drawAffineImage(ctx, image, topLeft, topRight, bottomLeft);
+        } else {
+          for (let row = 0; row < rows; row += 1) {
+            for (let col = 0; col < cols; col += 1) {
+              const a = grid[row][col];
+              const b = grid[row][col + 1];
+              const c = grid[row + 1][col];
+              const d = grid[row + 1][col + 1];
+              drawTexturedTriangle(ctx, image, a, b, c);
+              drawTexturedTriangle(ctx, image, b, d, c);
+            }
           }
         }
         ctx.restore();
@@ -866,19 +925,27 @@ export default function SkyMosaic({
         ctx.save();
         ctx.globalAlpha = markerOpacity;
         ctx.fillStyle = hoveredNow
-          ? "rgba(103, 232, 249, 0.14)"
-          : "rgba(129, 140, 248, 0.08)";
-        ctx.strokeStyle = hoveredNow
-          ? "rgba(165, 220, 252, 0.95)"
-          : "rgba(165, 180, 252, 0.62)";
-        ctx.shadowColor = hoveredNow
-          ? "rgba(103, 232, 249, 0.9)"
-          : "rgba(99, 102, 241, 0.7)";
-        ctx.shadowBlur = hoveredNow ? 14 : 7;
-        ctx.lineWidth = hoveredNow ? 1.4 : 1;
+          ? "rgba(103, 232, 249, 0.16)"
+          : "rgba(129, 140, 248, 0.09)";
+        ctx.beginPath();
+        ctx.arc(sx, sy, markerRadius + 2.5, 0, STAR_TAU);
+        ctx.fill();
+        ctx.fillStyle = hoveredNow
+          ? "rgba(103, 232, 249, 0.18)"
+          : "rgba(129, 140, 248, 0.12)";
         ctx.beginPath();
         ctx.arc(sx, sy, markerRadius, 0, STAR_TAU);
         ctx.fill();
+        ctx.strokeStyle = hoveredNow
+          ? "rgba(165, 220, 252, 0.95)"
+          : "rgba(165, 180, 252, 0.62)";
+        if (hoveredNow) {
+          ctx.shadowColor = "rgba(103, 232, 249, 0.9)";
+          ctx.shadowBlur = 14;
+        }
+        ctx.lineWidth = hoveredNow ? 1.4 : 1;
+        ctx.beginPath();
+        ctx.arc(sx, sy, markerRadius, 0, STAR_TAU);
         ctx.stroke();
         ctx.restore();
       }
@@ -939,20 +1006,17 @@ export default function SkyMosaic({
     viewRef.current = view;
     hoveredRef.current = hovered;
     drawRef.current = draw;
-  });
-
-  useEffect(() => {
-    draw();
-  }, [draw, view, hovered]);
+    scheduleDraw();
+  }, [draw, view, hovered, scheduleDraw]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const observer = new ResizeObserver(() => drawRef.current());
+    const observer = new ResizeObserver(() => scheduleDraw());
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, []);
+  }, [scheduleDraw]);
 
   const maxScale = useCallback(() => {
     const fitPx = fitPxPerDegreeRef.current || 1;
