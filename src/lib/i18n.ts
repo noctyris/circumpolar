@@ -449,6 +449,16 @@ export function localePath(locale: Locale, pathname = "/"): string {
   return path === "/" ? "/en" : `/en${path}`;
 }
 
+export function localizedPagePath(locale: Locale, pathname = "/"): string {
+  const path = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  const isLocalized =
+    path === "/" ||
+    path === "/planetarium" ||
+    path === "/about" ||
+    path.startsWith("/image/");
+  return localePath(locale, isLocalized ? path : "/");
+}
+
 export function splitLocalePath(pathname: string): { locale: Locale; path: string } {
   if (pathname === "/en") return { locale: "en", path: "/" };
   if (pathname.startsWith("/en/")) return { locale: "en", path: pathname.slice(3) || "/" };

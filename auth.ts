@@ -7,7 +7,7 @@ import { z } from "zod";
 
 async function getUser(username: string) {
   const [user] = await sql`
-    SELECT id, username, email, password
+    SELECT id, username, password
     FROM users
     WHERE username = ${username}
     LIMIT 1
@@ -40,7 +40,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return {
           id: String(user.id),
           name: user.username,
-          email: user.email ?? null,
+          email: null,
         };
       },
     }),

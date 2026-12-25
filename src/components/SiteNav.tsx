@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Languages } from "lucide-react";
 import { useEffect } from "react";
-import { getDictionary, localePath, splitLocalePath } from "@/lib/i18n";
+import { getDictionary, localePath, localizedPagePath, splitLocalePath } from "@/lib/i18n";
 
 const links = [
   { href: "/", label: "gallery", desktopOnly: true },
@@ -17,7 +17,7 @@ export default function SiteNav() {
   const { locale, path } = splitLocalePath(pathname);
   const dictionary = getDictionary(locale);
   const targetLocale = locale === "fr" ? "en" : "fr";
-  const languageHref = localePath(targetLocale, path === "/" ? "/" : path);
+  const languageHref = localizedPagePath(targetLocale, path);
 
   useEffect(() => {
     document.documentElement.lang = locale;

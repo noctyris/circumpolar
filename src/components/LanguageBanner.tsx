@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { Globe2, X } from "lucide-react";
-import { getDictionary, localePath, splitLocalePath, type Locale } from "@/lib/i18n";
+import { getDictionary, localizedPagePath, splitLocalePath, type Locale } from "@/lib/i18n";
 
 const DISMISSED_KEY = "circumpolar-language-banner-dismissed";
 const CHOICE_KEY = "circumpolar-language-choice";
@@ -48,7 +48,7 @@ export default function LanguageBanner() {
 
   if (!offerEnglish || dismissed) return null;
 
-  const href = `${localePath("en", path)}${search}`;
+  const href = `${localizedPagePath("en", path)}${search}`;
 
   function dismiss() {
     try {
