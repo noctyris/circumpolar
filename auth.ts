@@ -5,6 +5,14 @@ import sql from "@/app/lib/data";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 
+// Sur Vercel, l'URL publique doit venir de la requête (domaine personnalisé).
+// Une ancienne valeur d'AUTH_URL ou NEXTAUTH_URL ferait rediriger la connexion
+// vers un autre domaine et le cookie de session y serait absent.
+if (process.env.VERCEL) {
+  delete process.env.AUTH_URL;
+  delete process.env.NEXTAUTH_URL;
+}
+
 async function getUser(username: string) {
   const [user] = await sql`
     SELECT id, username, password
