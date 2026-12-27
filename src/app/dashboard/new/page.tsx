@@ -181,7 +181,10 @@ export default function UploadPage() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(payload),
             });
-            if (!res.ok) throw new Error("Erreur lors de l'enregistrement");
+            if (!res.ok) {
+                const body = await res.json().catch(() => null);
+                throw new Error(body?.error ?? "Erreur lors de l'enregistrement");
+            }
             router.push("/dashboard");
         } catch (err) {
             setError(err instanceof Error ? err.message : "Erreur lors de l'enregistrement");

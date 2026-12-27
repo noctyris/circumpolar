@@ -85,6 +85,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error("Database insert error:", err);
+    const pgError = err as { code?: string; constraint_name?: string };
+    if (pgError.code === "23505" && pgError.constraint_name === "pictures_publicid_key") {
+      return NextResponse.json(
+        { error: "Cette image est déjà enregistrée dans la galerie." },
+        { status: 409 }
+      );
+    }
     return NextResponse.json(
       { error: "Erreur lors de l'enregistrement en base de données." },
       { status: 500 }
